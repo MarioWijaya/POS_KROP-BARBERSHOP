@@ -49,6 +49,35 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Tabel data — padding, header, dan hover seragam di semua halaman */
+.pos-main table th,
+.pos-main table td {
+  padding: 12px 16px !important;
+}
+
+.pos-main table thead th {
+  background-color: #fafafa !important;
+  border-bottom: 1px solid #e5e5e5 !important;
+  color: #737373 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+}
+
+.pos-main table tbody td {
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.pos-main table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.pos-main table tbody tr:hover td {
+  background-color: #fafafa;
+}
+
 @layer components {
   .pos-main select:not([multiple]):not([size]) {
     @apply box-border w-full min-w-0 appearance-none rounded-lg border border-neutral-300 bg-white py-2 pl-3 pr-10 text-sm text-neutral-900 outline-none transition focus:border-neutral-500 focus:ring-2 focus:ring-neutral-900/10 disabled:cursor-not-allowed disabled:opacity-50;

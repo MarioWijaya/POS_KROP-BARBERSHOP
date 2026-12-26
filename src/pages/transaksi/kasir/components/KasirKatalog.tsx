@@ -1,9 +1,5 @@
 import { Package, Scissors, Sparkles } from 'lucide-react'
 import { formatRupiahF2 } from '../../../../lib/format'
-import type { Database } from '../../../../types/database'
-
-type Barber = Database['public']['Tables']['barber']['Row']
-
 type LayananRow = {
   id: string
   nama: string
@@ -19,9 +15,6 @@ type ProdukRow = {
 }
 
 type Props = {
-  barber: Barber[]
-  barberId: string
-  onBarberId: (id: string) => void
   tabAktif: string
   onTab: (tab: string) => void
   kategoriLayanan: string[]
@@ -46,9 +39,6 @@ function durasiLabel(menit: number) {
 }
 
 export function KasirKatalog({
-  barber,
-  barberId,
-  onBarberId,
   tabAktif,
   onTab,
   kategoriLayanan,
@@ -66,38 +56,8 @@ export function KasirKatalog({
     ? []
     : layanan.filter((l) => (l.kategori?.trim() || 'Lainnya') === tabAktif)
 
-  const barberTampil = barber.filter((b) => b.id && b.nama)
-
   return (
     <div className="tx-catalog">
-      <div className="tx-header tx-header--barber">
-        <div className="tx-barber-row">
-          <span className="tx-barber-label">Barber:</span>
-          <div
-            className="tx-barber-toggle"
-            data-ui="barber"
-            role="group"
-            aria-label="Pilih barber"
-          >
-            {barberTampil.length === 0 ? (
-              <span className="text-xs text-krop-muted">Memuat barber…</span>
-            ) : (
-              barberTampil.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  className="tx-barber-pill"
-                  data-active={barberId === b.id}
-                  onClick={() => onBarberId(b.id)}
-                >
-                  {b.nama}
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
       <div className="tx-tabs" data-ui="categories" role="tablist">
         {tabs.map((tab) => (
           <button

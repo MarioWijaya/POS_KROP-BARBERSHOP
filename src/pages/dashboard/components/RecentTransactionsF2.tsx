@@ -86,12 +86,25 @@ export function RecentTransactionsF2({
                   <td className="px-4 font-semibold text-[#171717]">
                     #{tx.kode}
                   </td>
-                  <td className="max-w-[12rem] truncate px-4 text-neutral-600">
-                    —
+                  <td
+                    className="max-w-[16rem] truncate px-4 text-neutral-600"
+                    title={tx.layananProduk}
+                  >
+                    {tx.layananProduk}
                   </td>
-                  <td className="px-4 text-neutral-600">{formatJam(tx.waktu)}</td>
-                  <td className="max-w-[10rem] truncate px-4 text-neutral-600">
-                    —
+                  <td className="whitespace-nowrap px-4 text-neutral-600">
+                    {formatJam(tx.waktu)}
+                  </td>
+                  <td className="max-w-[14rem] px-4 text-neutral-600">
+                    <div className="truncate" title={tx.pelangganNama}>
+                      {tx.pelangganNama}
+                    </div>
+                    <div
+                      className="truncate text-[11px] text-neutral-500"
+                      title={tx.barberNama}
+                    >
+                      {tx.barberNama}
+                    </div>
                   </td>
                   <td className="px-4">
                     <span className="rounded-md border border-[#eaecef] px-2 py-0.5 text-[11px] font-medium capitalize">
@@ -114,8 +127,8 @@ export function RecentTransactionsF2({
                   </td>
                   <td className="px-4 text-right">
                     <Link
-                      to={linkSemua}
-                      className="text-[12px] font-semibold text-[#171717] hover:underline"
+                      to={`/riwayat?tanggalDari=${tx.tanggal}&tanggalSampai=${tx.tanggal}&detail=${tx.id}`}
+                      className="inline-flex rounded-lg border border-[#d4d4d4] px-2.5 py-1 text-[11px] font-semibold text-[#171717] hover:bg-[#f7f8fa]"
                     >
                       Detail
                     </Link>

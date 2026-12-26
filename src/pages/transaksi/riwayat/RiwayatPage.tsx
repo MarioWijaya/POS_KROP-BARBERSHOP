@@ -324,6 +324,8 @@ export function RiwayatPage() {
     setApplied(filterUrl)
   }, [filterUrl])
 
+  const detailParam = searchParams.get('detail')
+
   const loaderOpsi = useCallback(() => muatOpsiFilter(), [])
   const { data: opsi, loading: loadingOpsi } = useAsyncData(loaderOpsi, {
     barber: [],
@@ -359,6 +361,13 @@ export function RiwayatPage() {
   const [detail, setDetail] = useState<TransaksiDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!detailParam || loadingDaftar) return
+    const row = daftar.find((r) => r.id === detailParam)
+    if (row && detailId !== row.id) void bukaDetail(row)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailParam, loadingDaftar, daftar])
 
   const [voidOpen, setVoidOpen] = useState(false)
   const [voidAlasan, setVoidAlasan] = useState('')

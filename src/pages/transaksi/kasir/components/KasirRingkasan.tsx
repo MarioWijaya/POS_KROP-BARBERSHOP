@@ -20,6 +20,7 @@ type Props = {
   items: ItemKeranjang[]
   barber: Barber[]
   barberId: string
+  onBarberId: (id: string) => void
   pelanggan: Pelanggan[]
   pelangganId: string
   onPelanggan: (id: string) => void
@@ -74,6 +75,7 @@ export function KasirRingkasan({
   items,
   barber,
   barberId,
+  onBarberId,
   pelanggan,
   pelangganId,
   onPelanggan,
@@ -125,12 +127,6 @@ export function KasirRingkasan({
             <div className="min-w-0">
               <p className="tx-label-xs">Pelanggan</p>
               <p className="tx-customer-name mt-1">{namaPelanggan}</p>
-              {barberUtama ? (
-                <p className="tx-customer-meta">
-                  Layanan oleh:{" "}
-                  <span className="text-[#171717]">{barberUtama}</span>
-                </p>
-              ) : null}
             </div>
             <Select
               value={pelangganId || 'walkin'}
@@ -151,6 +147,35 @@ export function KasirRingkasan({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="tx-barber-field">
+            <p className="tx-label-xs">Barber</p>
+            {barber.length === 0 ? (
+              <p className="tx-customer-meta mt-1">Memuat barber…</p>
+            ) : (
+              <Select
+                value={barberId || undefined}
+                onValueChange={(v) => {
+                  if (v) onBarberId(String(v))
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="tx-pilih-barber shadow-none"
+                  data-ui="barber"
+                >
+                  <SelectValue placeholder="Pilih barber" />
+                </SelectTrigger>
+                <SelectContent>
+                  {barber.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.nama}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </div>
 

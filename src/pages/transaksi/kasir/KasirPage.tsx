@@ -616,9 +616,6 @@ export function KasirPage() {
       ) : (
         <div className="tx-page">
           <KasirKatalog
-            barber={data.barber}
-            barberId={barberId}
-            onBarberId={setBarberPilihan}
             tabAktif={tabEfektif}
             onTab={setTabAktif}
             kategoriLayanan={kategoriLayanan}
@@ -635,6 +632,7 @@ export function KasirPage() {
             items={items}
             barber={data.barber}
             barberId={barberId}
+            onBarberId={setBarberPilihan}
             pelanggan={data.pelanggan}
             pelangganId={pelangganId}
             onPelanggan={setPelangganId}

@@ -44,6 +44,22 @@ export function filterPeriodeDashboard(
   }
 }
 
+type AktivitasMentah = {
+  id: string
+  kode: string
+  tanggal: string
+  waktu: string
+  total: number
+  status: StatusTransaksi
+  metode_bayar: MetodeBayar
+  pelanggan: { nama: string } | null
+  item_transaksi: {
+    nama_saat_itu: string
+    jumlah: number
+    barber: { nama: string } | null
+  }[]
+}
+
 export type RingkasanDashboard = {
   tanggal: string
   tanggalDari: string
@@ -54,10 +70,14 @@ export type RingkasanDashboard = {
   aktivitas: {
     id: string
     kode: string
+    tanggal: string
     waktu: string
     total: number
     status: StatusTransaksi
     metode_bayar: MetodeBayar
+    layananProduk: string
+    pelangganNama: string
+    barberNama: string
   }[]
   pembanding: RingkasanPenjualan | null
   /** Perkiraan tunai di laci (tunai selesai − pengeluaran); hanya jika satu cabang jelas. */
@@ -291,9 +311,13 @@ export async function muatDashboard(args: {
         .eq('aktif', true)
         .order('nama'),
       (() => {
+        const pilihAktivitas =
+          'id, kode, tanggal, waktu, total, status, metode_bayar, ' +
+          'pelanggan:pelanggan_id(nama), ' +
+          'item_transaksi(nama_saat_itu, jumlah, barber:barber_id(nama))'
         let q = supabase
           .from('transaksi')
-          .select('id, kode, waktu, total, status, metode_bayar')
+          .select(pilihAktivitas)
           .order('waktu', { ascending: false })
           .limit(12)
         if (args.outletId) q = q.eq('outlet_id', args.outletId)
@@ -340,14 +364,35 @@ export async function muatDashboard(args: {
     penjualan,
     komisiHariIni: komisi,
     perKursi,
-    aktivitas: (aktivitasRes.data ?? []).map((r) => ({
-      id: r.id,
-      kode: r.kode,
-      waktu: r.waktu,
-      total: r.total,
-      status: r.status,
-      metode_bayar: r.metode_bayar,
-    })),
+    aktivitas: (
+      (aktivitasRes.data ?? []) as unknown as AktivitasMentah[]
+    ).map((r) => {
+      const items = r.item_transaksi ?? []
+      const namaBarber = new Set<string>()
+      for (const item of items) {
+        if (item.barber?.nama) namaBarber.add(item.barber.nama)
+      }
+      return {
+        id: r.id,
+        kode: r.kode,
+        tanggal: r.tanggal,
+        waktu: r.waktu,
+        total: r.total,
+        status: r.status,
+        metode_bayar: r.metode_bayar,
+        layananProduk:
+          items.length > 0
+            ? items
+                .map(
+                  (i) =>
+                    `${i.nama_saat_itu}${i.jumlah > 1 ? ` ×${i.jumlah}` : ''}`,
+                )
+                .join(', ')
+            : '—',
+        pelangganNama: r.pelanggan?.nama ?? 'Walk-in',
+        barberNama: namaBarber.size > 0 ? [...namaBarber].join(', ') : '—',
+      }
+    }),
     pembanding: pembandingTx ? ringkasanDariTransaksi(pembandingTx) : null,
     kasIndikatif,
   }
