@@ -73,7 +73,7 @@ export function AppLayout() {
           </header>
 
           <main
-            className={`flex-1 min-w-0 ${isSale ? 'pos-main--tx' : isDashboard ? 'pos-main--dashboard' : 'p-4 md:p-5'}`}
+            className={`flex-1 min-w-0 ${isSale ? 'pos-main--tx' : isDashboard ? 'pos-main--dashboard' : 'pos-main--fluid p-4 md:p-5'}`}
           >
             <Outlet />
           </main>

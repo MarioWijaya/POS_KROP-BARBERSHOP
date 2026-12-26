@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { formatRupiahF2 } from '../../../lib/format'
 
 const HARI_SINGKAT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
@@ -18,23 +17,25 @@ function singkatRupiah(n: number): string {
 
 type Props = {
   titik: { tanggal: string; pendapatan: number }[]
-  tanggalTerpilih?: string
+  hariAktif: string
+  onHariAktif: (tanggal: string) => void
   ringkasanMetode?: {
     tunai: number
     qris: number
     total: number
   }
   jumlahPelanggan?: number
+  memuatRingkasan?: boolean
 }
 
 export function GrafikTrenPendapatan({
   titik,
-  tanggalTerpilih,
+  hariAktif,
+  onHariAktif,
   ringkasanMetode,
   jumlahPelanggan,
+  memuatRingkasan,
 }: Props) {
-  const [pilih, setPilih] = useState<string | null>(null)
-  const hariAktif = pilih ?? tanggalTerpilih ?? titik[titik.length - 1]?.tanggal
   const max = Math.max(...titik.map((t) => t.pendapatan), 1)
   const hariPilih = titik.find((t) => t.tanggal === hariAktif)
 
@@ -56,7 +57,8 @@ export function GrafikTrenPendapatan({
         <p className="m-0 text-[11px] text-neutral-500">Ketuk hari untuk rincian</p>
         {hariPilih ? (
           <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-semibold text-[#166534]">
-            {formatTanggalPendek(hariPilih.tanggal)} · {singkatRupiah(hariPilih.pendapatan)}
+            {formatTanggalPendek(hariPilih.tanggal)} ·{' '}
+            {singkatRupiah(hariPilih.pendapatan)}
           </span>
         ) : null}
       </div>
@@ -75,7 +77,7 @@ export function GrafikTrenPendapatan({
               type="button"
               aria-pressed={terpilih}
               aria-label={`${t.tanggal}, ${formatRupiahF2(t.pendapatan)}`}
-              onClick={() => setPilih(t.tanggal)}
+              onClick={() => onHariAktif(t.tanggal)}
               className="flex flex-col items-center gap-1 bg-transparent p-0"
             >
               {t.pendapatan > 0 ? (
@@ -108,7 +110,10 @@ export function GrafikTrenPendapatan({
         })}
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div
+        className="mt-3 grid grid-cols-3 gap-2"
+        aria-busy={memuatRingkasan || undefined}
+      >
         <KotakRingkasan
           label="TUNAI"
           utama={`${pctTunai}%`}
@@ -122,7 +127,7 @@ export function GrafikTrenPendapatan({
         <KotakRingkasan
           label="PELANGGAN"
           utama={String(jumlahPelanggan ?? 0)}
-          sekunder="total periode"
+          sekunder="hari terpilih"
         />
       </div>
     </div>

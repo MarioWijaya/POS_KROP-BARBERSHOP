@@ -442,7 +442,7 @@ export function RiwayatPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="pos-page w-full">
       <PageHeader
         title="Riwayat"
         description="Daftar transaksi dengan filter tanggal, metode, barber, dan cabang. Detail dan pembatalan dengan alasan."

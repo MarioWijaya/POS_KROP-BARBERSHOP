@@ -155,7 +155,14 @@ export function KasirPage() {
   const outletMuat = isPemilik ? pemilikOutletId : outletId ?? ''
 
   const loader = useCallback(() => muatKasir(outletMuat), [outletMuat])
-  const { data, loading, error, reload } = useAsyncData(loader, dataKosong)
+  const { data, loading, error, reload } = useAsyncData(loader, dataKosong, {
+    keepStale: true,
+  })
+  const katalogKosong =
+    data.layanan.length === 0 &&
+    data.produk.length === 0 &&
+    data.barber.length === 0
+  const muatKatalogPenuh = loading && katalogKosong
 
   const outletAktif = isPemilik
     ? pemilikOutletId || data.outlet[0]?.id || ''
@@ -604,7 +611,7 @@ export function KasirPage() {
         </div>
       ) : null}
 
-      {loading ? (
+      {muatKatalogPenuh ? (
         <p className="px-6 py-8 text-sm text-neutral-500">Memuat katalog…</p>
       ) : (
         <div className="tx-page">

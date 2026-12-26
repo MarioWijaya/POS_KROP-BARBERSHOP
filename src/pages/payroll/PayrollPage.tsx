@@ -30,7 +30,7 @@ export function PayrollPage() {
   const { data: outlet, loading, error } = useAsyncData(muatOutletAktif, [])
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="pos-page w-full">
       <PageHeader
         title="Payroll & Komisi"
         description="Dua pekerjaan pada satu menu: tutup periode (rekap & bayar) dan kelola aturan komisi untuk transaksi mendatang."

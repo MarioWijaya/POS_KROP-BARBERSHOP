@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from 'cn'
 
-const QUICK_CASH = [50_000, 100_000, 150_000, 200_000] as const
+const QUICK_CASH = [20_000, 50_000, 100_000, 200_000] as const
 
 type Props = {
   open: boolean

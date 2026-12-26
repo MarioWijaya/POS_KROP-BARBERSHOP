@@ -29,6 +29,13 @@ body {
   color: var(--krop-ink);
 }
 
+.pos-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
 #root {
   min-height: 100svh;
   max-width: none;

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { useOutletEfektif } from '../../auth/useOutletEfektif'
@@ -17,6 +17,7 @@ import {
   muatDashboard,
   muatLaporanItem,
   muatRingkasanMetodeBayar,
+  muatRingkasanPenjualan,
   muatTrenPendapatanHarian,
   type PeriodeDashboard,
 } from '../../lib/ringkasan'
@@ -101,7 +102,7 @@ export function DashboardPage() {
 
   const loaderDash = useCallback(async () => {
     if (!outletId) return null
-    const [dash, tren, item, metode] = await Promise.all([
+    const [dash, tren, item] = await Promise.all([
       muatDashboard({
         outletId,
         tanggalDari: filter.tanggalDari,
@@ -111,13 +112,66 @@ export function DashboardPage() {
       }),
       muatTrenPendapatanHarian(outletId, 7, filter.tanggalSampai),
       muatLaporanItem(filter),
-      muatRingkasanMetodeBayar(filter),
     ])
-    return { dash, tren, item, metode }
+    return { dash, tren, item }
   }, [outletId, filter, isPemilik])
 
   const { data: bundle, loading, error } = useAsyncData(loaderDash, null)
   const data = bundle?.dash
+
+  const [hariAktif, setHariAktif] = useState(hariIni)
+  const [ringkasanHari, setRingkasanHari] = useState<{
+    metode: { tunai: number; qris: number; total: number }
+    jumlahPelanggan: number
+  } | null>(null)
+  const [memuatRingkasanHari, setMemuatRingkasanHari] = useState(false)
+
+  useEffect(() => {
+    if (!bundle?.tren?.length) {
+      setHariAktif(filter.tanggalSampai)
+      return
+    }
+    const dalamTren = bundle.tren.some((t) => t.tanggal === filter.tanggalSampai)
+    setHariAktif(
+      dalamTren
+        ? filter.tanggalSampai
+        : (bundle.tren[bundle.tren.length - 1]?.tanggal ?? filter.tanggalSampai),
+    )
+  }, [bundle?.tren, filter.tanggalSampai])
+
+  useEffect(() => {
+    if (!outletId || !hariAktif) {
+      setRingkasanHari(null)
+      return
+    }
+    let batal = false
+    setMemuatRingkasanHari(true)
+    const filterHari = {
+      tanggalDari: hariAktif,
+      tanggalSampai: hariAktif,
+      outletId,
+    }
+    void Promise.all([
+      muatRingkasanMetodeBayar(filterHari),
+      muatRingkasanPenjualan(filterHari),
+    ])
+      .then(([metode, penjualan]) => {
+        if (batal) return
+        setRingkasanHari({
+          metode,
+          jumlahPelanggan: penjualan.jumlahPelanggan,
+        })
+      })
+      .catch(() => {
+        if (!batal) setRingkasanHari(null)
+      })
+      .finally(() => {
+        if (!batal) setMemuatRingkasanHari(false)
+      })
+    return () => {
+      batal = true
+    }
+  }, [outletId, hariAktif])
 
   const linkPeriode = useMemo(
     () =>
@@ -303,9 +357,11 @@ export function DashboardPage() {
             <section data-ui="trend" className="panel">
               <GrafikTrenPendapatan
                 titik={bundle.tren}
-                tanggalTerpilih={filter.tanggalSampai}
-                ringkasanMetode={bundle.metode}
-                jumlahPelanggan={data.penjualan.jumlahPelanggan}
+                hariAktif={hariAktif}
+                onHariAktif={setHariAktif}
+                ringkasanMetode={ringkasanHari?.metode}
+                jumlahPelanggan={ringkasanHari?.jumlahPelanggan}
+                memuatRingkasan={memuatRingkasanHari}
               />
             </section>
             <section data-ui="ranking" className="panel">

@@ -29,7 +29,7 @@ export function PengeluaranPage() {
   )
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="pos-page w-full">
       <PageHeader
         title="Pengeluaran"
         description="Kas keluar non-transaksi dan tutup kas harian. Satu tutup kas per cabang per hari; selisih dihitung di database."

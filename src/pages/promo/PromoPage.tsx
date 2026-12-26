@@ -139,7 +139,7 @@ export function PromoPage() {
   const tampilLayanan = form.cakupan === 'layanan_tertentu'
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="pos-page w-full">
       <PageHeader
         title="Promo"
         description="Preset dan kode untuk kasir. Kuota dan pemakaian dikunci di database saat transaksi."

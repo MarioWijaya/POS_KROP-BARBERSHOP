@@ -105,7 +105,17 @@ export function AuthProvider({ children }: Props) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED'
+      ) {
+        if (nextSession) {
+          setSession(nextSession)
+          setUser(nextSession.user)
+        }
+        return
+      }
       void applySession(nextSession)
     })
 

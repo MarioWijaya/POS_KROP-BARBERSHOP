@@ -19,8 +19,17 @@
     min-width: 0;
   }
 
-  .pos-main--dashboard {
+  .pos-main--dashboard,
+  .pos-main--fluid {
     padding: 0;
+  }
+
+  .pos-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 20px;
   }
 
   .dashboard,
@@ -209,9 +218,4 @@
 }
 
 
-@media (min-width: 1200px) {
-  .pos-shell a[data-ui='activeMenu'] {
-    margin-top: -9px;
-  }
-}
 
