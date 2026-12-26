@@ -688,6 +688,12 @@ export function KasirPage() {
         promoNama={promo?.nama ?? null}
         total={perkiraan.total}
         kembalian={kembalian}
+        namaPelanggan={
+          data.pelanggan.find((p) => p.id === pelangganId)?.nama ?? 'Walk-in'
+        }
+        barberNama={
+          data.barber.find((b) => b.id === barberId)?.nama ?? '—'
+        }
         error={modalError}
         submitting={submitting}
         onKonfirmasi={konfirmasiBayar}

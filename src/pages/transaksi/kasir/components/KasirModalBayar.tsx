@@ -1,4 +1,4 @@
-import { Delete, Smartphone, Wallet, X } from 'lucide-react'
+import { ArrowRight, Delete, QrCode, Split, Wallet, X } from 'lucide-react'
 import type { ItemKeranjang, MetodeBayar } from '../../../../lib/transaksi'
 import { formatRupiah } from '../../../../lib/format'
 import { Alert } from '../../../../components/ui/Alert'
@@ -27,6 +27,8 @@ type Props = {
   promoNama: string | null
   total: number
   kembalian: number | null
+  namaPelanggan: string
+  barberNama: string
   error: string | null
   submitting: boolean
   onKonfirmasi: () => void
@@ -72,6 +74,8 @@ export function KasirModalBayar({
   promoNama,
   total,
   kembalian,
+  namaPelanggan,
+  barberNama,
   error,
   submitting,
   onKonfirmasi,
@@ -90,27 +94,35 @@ export function KasirModalBayar({
         >
           <div className="tx-dialog-payment-grid">
             <div className="tx-dialog-white tx-pay-white">
-              <button
-                type="button"
-                className="tx-pay-split"
-                data-ui="split"
-                aria-pressed={false}
-                disabled
-              >
-                Split Tagihan
-              </button>
-              <div className="tx-pay-top">
-                <div className="tx-pay-top-text">
+              <header className="tx-pay-header">
+                <div className="tx-pay-header-text">
                   <p className="tx-pay-eyebrow">Pembayaran</p>
-                  <h2 className="tx-pay-title">Proses Pembayaran</h2>
+                  <h2 className="tx-pay-title">Pilih metode pembayaran</h2>
+                  <p className="tx-pay-desc">
+                    Tagihan untuk{' '}
+                    <span className="font-semibold text-[#171717]">
+                      {namaPelanggan}
+                    </span>{' '}
+                    dikerjakan oleh{' '}
+                    <span className="font-semibold text-[#171717]">
+                      {barberNama}
+                    </span>
+                    .
+                  </p>
                 </div>
-              </div>
-              <p className="tx-pay-desc">
-                Pilih metode pembayaran. Untuk tunai, masukkan nominal diterima
-                agar kembalian dapat dihitung otomatis.
-              </p>
+                <button
+                  type="button"
+                  className="tx-pay-split"
+                  data-ui="split"
+                  aria-pressed={false}
+                  disabled
+                >
+                  <Split className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  Bayar Terpisah
+                </button>
+              </header>
 
-              <p className="tx-pay-metode-label">Metode Pembayaran</p>
+              <p className="tx-pay-metode-label">Metode pembayaran</p>
 
               <div className="tx-pay-methods">
                 <button
@@ -125,7 +137,7 @@ export function KasirModalBayar({
                   </span>
                   <span className="tx-pay-method-body">
                     <span className="tx-pay-method-title">Tunai</span>
-                    <span className="tx-pay-method-sub">Bayar langsung di kasir</span>
+                    <span className="tx-pay-method-sub">Cash drawer</span>
                   </span>
                 </button>
                 <button
@@ -138,83 +150,89 @@ export function KasirModalBayar({
                   onClick={() => onMetode('qris')}
                   aria-pressed={!tunai}
                 >
-                  <span className="tx-pay-method-icon tx-pay-method-icon--qris" aria-hidden>
-                    <Smartphone className="h-5 w-5" strokeWidth={2} />
+                  <span
+                    className="tx-pay-method-icon tx-pay-method-icon--qris"
+                    aria-hidden
+                  >
+                    <QrCode className="h-5 w-5" strokeWidth={1.75} />
                   </span>
                   <span className="tx-pay-method-body">
                     <span className="tx-pay-method-title">QRIS</span>
-                    <span className="tx-pay-method-sub">Scan QR code</span>
+                    <span className="tx-pay-method-sub">Scan QR</span>
                   </span>
                 </button>
               </div>
 
               {tunai ? (
-                <>
-                  <div
-                    className="tx-pay-quick-row tx-pay-quick-row--nominal"
-                    data-ui="quickCash"
-                  >
-                    {QUICK_CASH.map((nom) => (
-                      <button
-                        key={nom}
-                        type="button"
-                        className="tx-pay-quick"
-                        onClick={() => onUangTeks(String(nom))}
-                      >
-                        {formatRupiah(nom)}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="tx-pay-cash-grid">
-                    <div className="tx-pay-received-box" data-ui="received">
-                      <p className="tx-pay-received-label">Diterima</p>
-                      <p className="tx-pay-received-value tabular-nums">
-                        {formatRupiah(diterimaTampil)}
-                      </p>
+                <div className="tx-pay-cash-layout">
+                  <div className="tx-pay-cash-left">
+                    <div className="tx-pay-amount-row">
+                      <div className="tx-pay-received-box" data-ui="received">
+                        <p className="tx-pay-received-label">Diterima</p>
+                        <p className="tx-pay-received-value tabular-nums">
+                          {formatRupiah(diterimaTampil)}
+                        </p>
+                      </div>
+                      <div className="tx-pay-change-box">
+                        <p className="tx-pay-received-label">Kembalian</p>
+                        <p className="tx-pay-change-value tabular-nums">
+                          {kembalian !== null && kembalian >= 0
+                            ? formatRupiah(kembalian)
+                            : formatRupiah(0)}
+                        </p>
+                      </div>
                     </div>
-                    <div className="tx-pay-change-box">
-                      <p className="tx-pay-received-label">Kembalian</p>
-                      <p className="tx-pay-change-value tabular-nums">
-                        {kembalian !== null && kembalian >= 0
-                          ? formatRupiah(kembalian)
-                          : '—'}
-                      </p>
-                    </div>
-                    <div className="tx-pay-keypad" data-ui="keypad">
-                      {KEYPAD_ROWS.map((row) => (
-                        <div key={row.join('-')} className="tx-pay-keypad-row">
-                          {row.map((key) => (
-                            <button
-                              key={key}
-                              type="button"
-                              className="tx-pay-key"
-                              onClick={() =>
-                                keypadDigit(
-                                  key === 'back' ? 'back' : key,
-                                  uangTeks,
-                                  onUangTeks,
-                                )
-                              }
-                              aria-label={
-                                key === 'back' ? 'Hapus digit' : key
-                              }
-                            >
-                              {key === 'back' ? (
-                                <Delete className="h-4 w-4" aria-hidden />
-                              ) : (
-                                key
-                              )}
-                            </button>
-                          ))}
-                        </div>
+                    <div
+                      className="tx-pay-quick-row tx-pay-quick-row--nominal"
+                      data-ui="quickCash"
+                    >
+                      {QUICK_CASH.map((nom) => (
+                        <button
+                          key={nom}
+                          type="button"
+                          className="tx-pay-quick"
+                          onClick={() => onUangTeks(String(nom))}
+                        >
+                          {formatRupiah(nom)}
+                        </button>
                       ))}
                     </div>
                   </div>
-                </>
+                  <div className="tx-pay-keypad" data-ui="keypad">
+                    {KEYPAD_ROWS.map((row) => (
+                      <div key={row.join('-')} className="tx-pay-keypad-row">
+                        {row.map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className={cn(
+                              'tx-pay-key',
+                              key === 'back' && 'tx-pay-key--back',
+                            )}
+                            onClick={() =>
+                              keypadDigit(
+                                key === 'back' ? 'back' : key,
+                                uangTeks,
+                                onUangTeks,
+                              )
+                            }
+                            aria-label={key === 'back' ? 'Hapus digit' : key}
+                          >
+                            {key === 'back' ? (
+                              <Delete className="h-4 w-4" aria-hidden />
+                            ) : (
+                              key
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
               ) : (
                 <p className="tx-pay-digital-hint">
                   {grupDigital
-                    ? 'Pembayaran akan dicatat sebagai QRIS / digital setelah konfirmasi.'
+                    ? 'Pembayaran akan dicatat sebagai QRIS setelah konfirmasi.'
                     : 'Pilih QRIS untuk pembayaran non-tunai.'}
                 </p>
               )}
@@ -226,9 +244,14 @@ export function KasirModalBayar({
               ) : null}
             </div>
 
-            <div className="tx-dialog-dark">
+            <div className="tx-dialog-dark tx-pay-dark">
               <div className="tx-pay-dark-head">
-                <p className="tx-pay-dark-eyebrow">Transaksi Baru</p>
+                <div>
+                  <p className="tx-pay-dark-eyebrow">Untuk dibayar</p>
+                  <p className="tx-pay-dark-amount tabular-nums">
+                    {formatRupiah(total)}
+                  </p>
+                </div>
                 <button
                   type="button"
                   className="tx-pay-close"
@@ -238,9 +261,6 @@ export function KasirModalBayar({
                   <X className="h-4 w-4" aria-hidden />
                 </button>
               </div>
-              <p className="tx-pay-dark-amount tabular-nums">
-                {formatRupiah(total)}
-              </p>
 
               <div className="tx-pay-dark-items">
                 {items.map((item) => (
@@ -270,7 +290,7 @@ export function KasirModalBayar({
                 </div>
               ) : null}
               {potonganPromo > 0 && promoNama ? (
-                <div className="tx-pay-dark-line">
+                <div className="tx-pay-dark-line tx-pay-dark-line--promo">
                   <span>{promoNama}</span>
                   <span className="tabular-nums">
                     −{formatRupiah(potonganPromo)}
@@ -279,7 +299,7 @@ export function KasirModalBayar({
               ) : null}
 
               <div className="tx-pay-dark-total">
-                <span>Total</span>
+                <span className="tx-pay-dark-total-label">Total</span>
                 <span className="tabular-nums">{formatRupiah(total)}</span>
               </div>
 
@@ -290,7 +310,12 @@ export function KasirModalBayar({
                 disabled={submitting}
                 onClick={onKonfirmasi}
               >
-                {submitting ? 'Memproses…' : 'Konfirmasi Pembayaran'}
+                <span>
+                  {submitting ? 'Memproses…' : 'Konfirmasi Pembayaran'}
+                </span>
+                {!submitting ? (
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                ) : null}
               </button>
             </div>
           </div>
