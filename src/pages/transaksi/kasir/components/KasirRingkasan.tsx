@@ -136,7 +136,14 @@ export function KasirRingkasan({
                 size="sm"
                 className="tx-pilih-pelanggan shadow-none"
               >
-                <SelectValue placeholder="+ Pilih" />
+                <SelectValue placeholder="+ Pilih">
+                  {(value) =>
+                    value === 'walkin' || !value
+                      ? 'Walk-in'
+                      : (pelanggan.find((p) => p.id === value)?.nama ??
+                        'Walk-in')
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="walkin">Walk-in</SelectItem>
@@ -165,7 +172,12 @@ export function KasirRingkasan({
                   className="tx-pilih-barber shadow-none"
                   data-ui="barber"
                 >
-                  <SelectValue placeholder="Pilih barber" />
+                  <SelectValue placeholder="Pilih barber">
+                    {(value) =>
+                      barber.find((b) => b.id === value)?.nama ??
+                      'Pilih barber'
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {barber.map((b) => (
