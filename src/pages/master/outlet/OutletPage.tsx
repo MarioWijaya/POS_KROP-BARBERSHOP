@@ -26,7 +26,7 @@ const formKosong: FormState = {
   nama: '',
   alamat: '',
   telepon: '',
-  jumlah_kursi: '2',
+  jumlah_kursi: '',
   aktif: true,
 }
 
@@ -71,7 +71,8 @@ export function OutletPage() {
   async function simpan(event: FormEvent) {
     event.preventDefault()
     setFormError(null)
-    const kursi = toInt(form.jumlah_kursi)
+    const kursi =
+      form.jumlah_kursi.trim() === '' ? 0 : toInt(form.jumlah_kursi)
     if (!form.nama.trim()) {
       setFormError('Nama cabang wajib diisi.')
       return
@@ -104,7 +105,7 @@ export function OutletPage() {
   }
 
   return (
-    <div>
+    <div className="pos-page w-full">
       <PageHeader
         title="Outlet"
         description="Identitas cabang: nama, alamat, telepon, jumlah kursi, status aktif."
@@ -212,6 +213,7 @@ export function OutletPage() {
               Jumlah kursi
               <input
                 inputMode="numeric"
+                placeholder="Contoh: 2"
                 value={form.jumlah_kursi}
                 onChange={(e) =>
                   setForm({ ...form, jumlah_kursi: e.target.value })

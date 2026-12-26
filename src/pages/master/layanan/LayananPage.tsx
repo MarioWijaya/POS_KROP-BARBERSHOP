@@ -31,7 +31,7 @@ const formKosong: FormState = {
   nama: '',
   kategori: '',
   harga_dasar: '',
-  durasi_menit: '30',
+  durasi_menit: '',
   aktif: true,
 }
 
@@ -122,7 +122,7 @@ export function LayananPage() {
   }
 
   return (
-    <div>
+    <div className="pos-page w-full">
       <PageHeader
         title="Layanan"
         description="Nama, kategori, harga dasar, durasi, status aktif, dan tarif komisi layanan."
@@ -234,6 +234,7 @@ export function LayananPage() {
               <input
                 inputMode="numeric"
                 required
+                placeholder="Contoh: 50000"
                 value={form.harga_dasar}
                 onChange={(e) =>
                   setForm({ ...form, harga_dasar: e.target.value })
@@ -245,6 +246,7 @@ export function LayananPage() {
               Durasi (menit)
               <input
                 inputMode="numeric"
+                placeholder="Contoh: 30"
                 value={form.durasi_menit}
                 onChange={(e) =>
                   setForm({ ...form, durasi_menit: e.target.value })

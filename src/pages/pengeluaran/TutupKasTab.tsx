@@ -349,7 +349,7 @@ export function TutupKasTab({ isPemilik, outletKasir, outlet }: Props) {
                       setForm((f) => ({ ...f, tunaiDihitung: e.target.value }))
                     }
                     className="rounded-xl border border-neutral-300 px-4 py-3 text-xl font-semibold tabular-nums"
-                    placeholder="0"
+                    placeholder="Contoh: 500000"
                   />
                 </label>
 

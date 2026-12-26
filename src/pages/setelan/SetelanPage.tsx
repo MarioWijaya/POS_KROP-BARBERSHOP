@@ -149,7 +149,7 @@ export function SetelanPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="pos-page w-full space-y-8">
       <PageHeader
         title="Setelan"
         description="Identitas usaha, pembulatan komisi, batas diskon kasir, dan akun pengguna."

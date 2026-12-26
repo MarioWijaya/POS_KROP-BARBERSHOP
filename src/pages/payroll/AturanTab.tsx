@@ -42,7 +42,7 @@ export function AturanTab() {
   const [jenis, setJenis] = useState<JenisKomisi>('layanan')
   const [mode, setMode] = useState<ModeKomisi>('nominal')
   const [berlakuMulai, setBerlakuMulai] = useState(() => hariIniWita())
-  const [nilai, setNilai] = useState('5000')
+  const [nilai, setNilai] = useState('')
   const [bulanPratinjau, setBulanPratinjau] = useState(() =>
     periodeKeBulan(`${hariIniWita().slice(0, 8)}01`),
   )
@@ -203,6 +203,7 @@ export function AturanTab() {
                 type="number"
                 min={0}
                 step={1}
+                placeholder={mode === 'persen' ? 'Contoh: 10' : 'Contoh: 5000'}
                 value={nilai}
                 onChange={(e) => setNilai(e.target.value)}
                 required

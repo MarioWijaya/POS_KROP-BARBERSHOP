@@ -217,7 +217,7 @@ export function KaryawanPage() {
   }
 
   return (
-    <div>
+    <div className="pos-page w-full">
       <PageHeader
         title="Karyawan"
         description="Data barber: kontak, gaji pokok beserta riwayatnya, tanggal mulai, outlet, status aktif."
@@ -371,6 +371,7 @@ export function KaryawanPage() {
               <input
                 inputMode="numeric"
                 required
+                placeholder="Contoh: 1500000"
                 value={form.gaji_pokok}
                 onChange={(e) => setForm({ ...form, gaji_pokok: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base"
@@ -420,6 +421,7 @@ export function KaryawanPage() {
             <input
               inputMode="numeric"
               required
+              placeholder="Contoh: 1500000"
               value={gajiNominal}
               onChange={(e) => setGajiNominal(e.target.value)}
               className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base"

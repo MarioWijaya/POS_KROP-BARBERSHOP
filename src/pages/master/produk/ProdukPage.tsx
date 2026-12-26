@@ -33,8 +33,8 @@ const formKosong: FormState = {
   id: null,
   nama: '',
   harga_jual: '',
-  harga_modal: '0',
-  batas_stok_minimum: '0',
+  harga_modal: '',
+  batas_stok_minimum: '',
   aktif: true,
 }
 
@@ -108,8 +108,10 @@ export function ProdukPage() {
     event.preventDefault()
     setFormError(null)
     const hargaJual = toInt(form.harga_jual)
-    const hargaModal = toInt(form.harga_modal)
-    const batas = toInt(form.batas_stok_minimum)
+    const hargaModal =
+      form.harga_modal.trim() === '' ? 0 : toInt(form.harga_modal)
+    const batas =
+      form.batas_stok_minimum.trim() === '' ? 0 : toInt(form.batas_stok_minimum)
 
     if (!form.nama.trim()) {
       setFormError('Nama produk wajib diisi.')
@@ -155,7 +157,7 @@ export function ProdukPage() {
       (s) => s.produk_id === row.id && s.outlet_id === outlet.id,
     )
     setStokTarget({ produk: row, outlet })
-    setStokJumlah(String(current?.jumlah ?? 0))
+    setStokJumlah(current ? String(current.jumlah) : '')
     setStokCatatan('')
     setStokError(null)
   }
@@ -226,7 +228,7 @@ export function ProdukPage() {
   }
 
   return (
-    <div>
+    <div className="pos-page w-full">
       <PageHeader
         title="Produk & Stok"
         description="Harga jual, harga modal, batas stok minimum, tarif komisi, dan stok per cabang."
@@ -349,6 +351,7 @@ export function ProdukPage() {
               <input
                 inputMode="numeric"
                 required
+                placeholder="Contoh: 50000"
                 value={form.harga_jual}
                 onChange={(e) => setForm({ ...form, harga_jual: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base"
@@ -358,6 +361,7 @@ export function ProdukPage() {
               Harga modal (Rp)
               <input
                 inputMode="numeric"
+                placeholder="Contoh: 45000"
                 value={form.harga_modal}
                 onChange={(e) => setForm({ ...form, harga_modal: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base"
@@ -367,6 +371,7 @@ export function ProdukPage() {
               Batas stok minimum
               <input
                 inputMode="numeric"
+                placeholder="Contoh: 5"
                 value={form.batas_stok_minimum}
                 onChange={(e) =>
                   setForm({ ...form, batas_stok_minimum: e.target.value })
