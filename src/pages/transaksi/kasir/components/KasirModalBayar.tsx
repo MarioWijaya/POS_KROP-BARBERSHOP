@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ArrowRight, Delete, QrCode, Split, Wallet, X } from 'lucide-react'
 import type { ItemKeranjang, MetodeBayar } from '../../../../lib/transaksi'
 import { formatRupiah } from '../../../../lib/format'
@@ -10,7 +11,10 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from 'cn'
 
-const QUICK_CASH = [20_000, 50_000, 100_000, 200_000] as const
+/** Selaras mockup Transaksi.pdf (F17): 50rb, 100rb, 150rb, 200rb. */
+const QUICK_CASH = [50_000, 100_000, 150_000, 200_000] as const
+
+const MAX_DITERIMA = 999_999_999
 
 type Props = {
   open: boolean
@@ -34,22 +38,25 @@ type Props = {
   onKonfirmasi: () => void
 }
 
-function keypadDigit(
+function clampDiterima(n: number): number {
+  if (!Number.isFinite(n) || n < 0) return 0
+  return Math.min(Math.round(n), MAX_DITERIMA)
+}
+
+function keypadDigitManual(
   digit: string,
   current: string,
   onChange: (v: string) => void,
 ) {
-  if (digit === 'clear') {
-    onChange('')
-    return
-  }
   if (digit === 'back') {
     onChange(current.slice(0, -1))
     return
   }
   const next = `${current}${digit}`.replace(/^0+(?=\d)/, '')
   if (next.length > 12) return
-  onChange(next)
+  const n = Number(next)
+  if (!Number.isFinite(n)) return
+  onChange(String(clampDiterima(n)))
 }
 
 const KEYPAD_ROWS = [
@@ -82,6 +89,62 @@ export function KasirModalBayar({
 }: Props) {
   const tunai = metode === 'tunai'
   const diterimaTampil = uangTeks === '' ? 0 : Number(uangTeks) || 0
+  const angkaPanjang =
+    diterimaTampil >= 100_000_000 ||
+    formatRupiah(diterimaTampil).length > 16
+
+  /** Setelah tombol cepat: angka keypad dijumlahkan (bukan digabung string). */
+  const [quickBase, setQuickBase] = useState<number | null>(null)
+  const [quickSuffix, setQuickSuffix] = useState('')
+
+  useEffect(() => {
+    if (!open) {
+      setQuickBase(null)
+      setQuickSuffix('')
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (uangTeks === '') {
+      setQuickBase(null)
+      setQuickSuffix('')
+    }
+  }, [uangTeks])
+
+  const applyQuick = (nom: number) => {
+    setQuickBase(nom)
+    setQuickSuffix('')
+    onUangTeks(String(clampDiterima(nom)))
+  }
+
+  const onKeypad = (key: string) => {
+    if (key === 'back') {
+      if (quickBase !== null) {
+        if (quickSuffix.length > 0) {
+          const suffixBaru = quickSuffix.slice(0, -1)
+          setQuickSuffix(suffixBaru)
+          const total = quickBase + (suffixBaru === '' ? 0 : Number(suffixBaru))
+          onUangTeks(String(clampDiterima(total)))
+          return
+        }
+        setQuickBase(null)
+        onUangTeks('')
+        return
+      }
+      keypadDigitManual('back', uangTeks, onUangTeks)
+      return
+    }
+
+    if (quickBase !== null) {
+      const suffixBaru = `${quickSuffix}${key}`.replace(/^0+(?=\d)/, '')
+      if (suffixBaru.length > 7) return
+      setQuickSuffix(suffixBaru)
+      onUangTeks(String(clampDiterima(quickBase + Number(suffixBaru))))
+      return
+    }
+
+    keypadDigitManual(key, uangTeks, onUangTeks)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -164,26 +227,33 @@ export function KasirModalBayar({
               </div>
 
               {tunai ? (
-                <div className="tx-pay-cash-layout">
-                  <div className="tx-pay-cash-left">
-                    <div className="tx-pay-amount-row">
-                      <div className="tx-pay-received-box" data-ui="received">
-                        <p className="tx-pay-received-label">Diterima</p>
-                        <p className="tx-pay-received-value tabular-nums">
-                          {formatRupiah(diterimaTampil)}
-                        </p>
-                      </div>
-                      <div className="tx-pay-change-box">
-                        <p className="tx-pay-received-label">Kembalian</p>
-                        <p className="tx-pay-change-value tabular-nums">
-                          {kembalian !== null && kembalian >= 0
-                            ? formatRupiah(kembalian)
-                            : formatRupiah(0)}
-                        </p>
-                      </div>
+                <div className="tx-pay-cash-section">
+                  <div className="tx-pay-amount-row">
+                    <div
+                      className="tx-pay-received-box"
+                      data-ui="received"
+                      data-long={angkaPanjang ? 'true' : undefined}
+                    >
+                      <p className="tx-pay-received-label">Diterima</p>
+                      <p className="tx-pay-received-value tabular-nums">
+                        {formatRupiah(diterimaTampil)}
+                      </p>
                     </div>
                     <div
-                      className="tx-pay-quick-row tx-pay-quick-row--nominal"
+                      className="tx-pay-change-box"
+                      data-long={angkaPanjang ? 'true' : undefined}
+                    >
+                      <p className="tx-pay-received-label">Kembalian</p>
+                      <p className="tx-pay-change-value tabular-nums">
+                        {kembalian !== null && kembalian >= 0
+                          ? formatRupiah(kembalian)
+                          : formatRupiah(0)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="tx-pay-cash-controls">
+                    <div
+                      className="tx-pay-quick-col"
                       data-ui="quickCash"
                     >
                       {QUICK_CASH.map((nom) => (
@@ -191,42 +261,38 @@ export function KasirModalBayar({
                           key={nom}
                           type="button"
                           className="tx-pay-quick"
-                          onClick={() => onUangTeks(String(nom))}
+                          onClick={() => applyQuick(nom)}
                         >
                           {formatRupiah(nom)}
                         </button>
                       ))}
                     </div>
-                  </div>
-                  <div className="tx-pay-keypad" data-ui="keypad">
-                    {KEYPAD_ROWS.map((row) => (
-                      <div key={row.join('-')} className="tx-pay-keypad-row">
-                        {row.map((key) => (
-                          <button
-                            key={key}
-                            type="button"
-                            className={cn(
-                              'tx-pay-key',
-                              key === 'back' && 'tx-pay-key--back',
-                            )}
-                            onClick={() =>
-                              keypadDigit(
-                                key === 'back' ? 'back' : key,
-                                uangTeks,
-                                onUangTeks,
-                              )
-                            }
-                            aria-label={key === 'back' ? 'Hapus digit' : key}
-                          >
-                            {key === 'back' ? (
-                              <Delete className="h-4 w-4" aria-hidden />
-                            ) : (
-                              key
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    ))}
+                    <div className="tx-pay-keypad" data-ui="keypad">
+                      {KEYPAD_ROWS.map((row) => (
+                        <div key={row.join('-')} className="tx-pay-keypad-row">
+                          {row.map((key) => (
+                            <button
+                              key={key}
+                              type="button"
+                              className={cn(
+                                'tx-pay-key',
+                                key === 'back' && 'tx-pay-key--back',
+                              )}
+                              onClick={() =>
+                                onKeypad(key === 'back' ? 'back' : key)
+                              }
+                              aria-label={key === 'back' ? 'Hapus digit' : key}
+                            >
+                              {key === 'back' ? (
+                                <Delete className="h-4 w-4" aria-hidden />
+                              ) : (
+                                key
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ) : (
