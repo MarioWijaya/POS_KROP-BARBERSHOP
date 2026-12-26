@@ -967,6 +967,10 @@
 
   .tx-pay-confirm {
     margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     height: 52px;
     width: 100%;
     border: none;
