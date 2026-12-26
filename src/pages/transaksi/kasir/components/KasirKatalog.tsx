@@ -70,8 +70,7 @@ export function KasirKatalog({
 
   return (
     <div className="tx-catalog">
-      <div className="tx-header">
-        <h1 className="tx-title">Transaksi Baru</h1>
+      <div className="tx-header tx-header--barber">
         <div className="tx-barber-row">
           <span className="tx-barber-label">Barber:</span>
           <div

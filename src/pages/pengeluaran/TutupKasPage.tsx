@@ -32,7 +32,6 @@ export function TutupKasPage() {
     <div className="pos-page w-full">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <PageHeader
-          title="Tutup Kas"
           description={`${formatTanggal(hari)} · ${outletNama}`}
         />
         <Link

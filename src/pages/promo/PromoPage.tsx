@@ -141,7 +141,6 @@ export function PromoPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Promo"
         description="Preset dan kode untuk kasir. Kuota dan pemakaian dikunci di database saat transaksi."
         actions={
           <button

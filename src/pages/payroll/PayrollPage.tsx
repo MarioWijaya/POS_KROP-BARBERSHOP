@@ -32,7 +32,6 @@ export function PayrollPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Payroll & Komisi"
         description="Dua pekerjaan pada satu menu: tutup periode (rekap & bayar) dan kelola aturan komisi untuk transaksi mendatang."
       />
 

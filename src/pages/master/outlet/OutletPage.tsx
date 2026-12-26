@@ -126,7 +126,6 @@ export function OutletPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Outlet"
         description="Identitas cabang: nama, alamat, telepon, jumlah kursi, status aktif."
         actions={
           <button

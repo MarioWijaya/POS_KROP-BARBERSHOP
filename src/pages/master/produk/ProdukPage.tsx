@@ -162,6 +162,20 @@ export function ProdukPage() {
     setStokError(null)
   }
 
+  async function bacaStok(
+    produkId: string,
+    outletId: string,
+  ): Promise<number | null> {
+    const { data, error } = await supabase
+      .from('stok_outlet')
+      .select('jumlah')
+      .eq('produk_id', produkId)
+      .eq('outlet_id', outletId)
+      .maybeSingle()
+    if (error) throw error
+    return data ? (data.jumlah as number) : null
+  }
+
   async function simpanStok(event: FormEvent) {
     event.preventDefault()
     if (!stokTarget) return
@@ -173,36 +187,21 @@ export function ProdukPage() {
       return
     }
     const { produk, outlet } = stokTarget
-    const current = data.stok.find(
-      (s) => s.produk_id === produk.id && s.outlet_id === outlet.id,
-    )
-    const jumlahLama = current?.jumlah ?? 0
-    const perubahan = jumlahBaru - jumlahLama
-    if (perubahan === 0) {
-      setStokError('Jumlah tidak berubah.')
-      return
-    }
 
     setStokSaving(true)
-    let err: unknown = null
-    if (current) {
-      const res = await supabase
-        .from('stok_outlet')
-        .update({ jumlah: jumlahBaru })
-        .eq('produk_id', produk.id)
-        .eq('outlet_id', outlet.id)
-      err = res.error
-    } else {
-      const res = await supabase.from('stok_outlet').insert({
-        produk_id: produk.id,
-        outlet_id: outlet.id,
-        jumlah: jumlahBaru,
-      })
-      err = res.error
-    }
+    try {
+      const jumlahLama = (await bacaStok(produk.id, outlet.id)) ?? 0
+      const perubahan = jumlahBaru - jumlahLama
+      if (perubahan === 0) {
+        setStokSaving(false)
+        setStokError('Jumlah tidak berubah.')
+        return
+      }
 
-    if (!err) {
-      const res = await supabase.from('gerakan_stok').insert({
+      // Insert gerakan dulu. Jika database memakai trigger yang menambah
+      // `perubahan` ke stok_outlet, jangan update stok_outlet langsung —
+      // nanti selisihnya diterapkan dua kali.
+      const gerak = await supabase.from('gerakan_stok').insert({
         produk_id: produk.id,
         outlet_id: outlet.id,
         perubahan,
@@ -210,14 +209,27 @@ export function ProdukPage() {
         alasan: 'penyesuaian',
         catatan: stokCatatan.trim() || null,
       })
-      err = res.error
-    }
-    setStokSaving(false)
+      if (gerak.error) throw gerak.error
 
-    if (err) {
+      const setelahTrigger = (await bacaStok(produk.id, outlet.id)) ?? 0
+      if (setelahTrigger !== jumlahBaru) {
+        // Tidak ada trigger yang mengubah stok: set langsung ke nilai target.
+        const res = await supabase.from('stok_outlet').upsert(
+          {
+            produk_id: produk.id,
+            outlet_id: outlet.id,
+            jumlah: jumlahBaru,
+          },
+          { onConflict: 'produk_id,outlet_id' },
+        )
+        if (res.error) throw res.error
+      }
+    } catch (err) {
+      setStokSaving(false)
       setStokError(pesanError(err))
       return
     }
+    setStokSaving(false)
     setStokTarget(null)
     await reload()
   }
@@ -225,7 +237,6 @@ export function ProdukPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Produk & Stok"
         description="Harga jual, harga modal, batas stok minimum, tarif komisi, dan stok per cabang."
         actions={
           isPemilik ? (

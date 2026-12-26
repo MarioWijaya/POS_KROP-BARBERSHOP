@@ -26,7 +26,6 @@ export function PengeluaranPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Pengeluaran"
         description="Kas keluar non-transaksi untuk operasional harian outlet."
       />
 

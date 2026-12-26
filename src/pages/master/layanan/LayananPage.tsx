@@ -124,7 +124,6 @@ export function LayananPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Layanan"
         description="Nama, kategori, harga dasar, durasi, status aktif, dan tarif komisi layanan."
         actions={
           <button

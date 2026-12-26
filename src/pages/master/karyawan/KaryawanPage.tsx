@@ -219,7 +219,6 @@ export function KaryawanPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Karyawan"
         description="Data barber: kontak, gaji pokok beserta riwayatnya, tanggal mulai, outlet, status aktif."
         actions={
           <button

@@ -171,7 +171,6 @@ export function LaporanPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Laporan"
         description="Rekap per periode dan cabang. Angka penjualan mengarah ke Riwayat; pembanding otomatis dengan periode sebelumnya (panjang hari sama)."
       />
 

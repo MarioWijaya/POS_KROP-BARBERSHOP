@@ -457,7 +457,6 @@ export function RiwayatPage() {
   return (
     <div className="pos-page w-full">
       <PageHeader
-        title="Riwayat"
         description="Daftar transaksi dengan filter tanggal, metode, barber, dan cabang. Detail dan pembatalan dengan alasan."
         actions={
           <button

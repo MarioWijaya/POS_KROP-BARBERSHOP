@@ -74,6 +74,11 @@
     color: #171717;
   }
 
+  .tx-header--barber {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: end;
+  }
+
   .tx-barber-row {
     box-sizing: border-box;
     display: flex;
