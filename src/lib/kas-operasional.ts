@@ -66,9 +66,17 @@ export function validasiPengeluaran(
   return null
 }
 
+/** Selaras mockup Tutup Kas.pdf — toleransi selisih laci. */
+export const TOLERANSI_SELISIH_LACI = 5_000
+
+export function selisihLaciCocok(selisih: number): boolean {
+  return Math.abs(selisih) <= TOLERANSI_SELISIH_LACI
+}
+
 export function validasiTutupKas(
   form: FormTutupKas,
   isPemilik: boolean,
+  opts?: { perkiraanTunai?: number },
 ): string | null {
   if (!form.tanggal) {
     return 'Tanggal tutup kas wajib diisi.'
@@ -79,6 +87,12 @@ export function validasiTutupKas(
   const tunai = toInt(form.tunaiDihitung)
   if (tunai === null || tunai < 0) {
     return 'Tunai dihitung harus angka bulat rupiah (boleh 0).'
+  }
+  if (opts?.perkiraanTunai != null) {
+    const selisih = tunai - opts.perkiraanTunai
+    if (!selisihLaciCocok(selisih) && !form.catatan.trim()) {
+      return 'Catatan wajib diisi jika ada selisih di luar toleransi.'
+    }
   }
   return null
 }
@@ -269,6 +283,8 @@ export async function simpanTutupKas(
 }
 
 export function kelasSelisih(selisih: number): string {
-  if (selisih === 0) return 'text-emerald-700 bg-emerald-50 border-emerald-200'
-  return 'text-amber-900 bg-amber-50 border-amber-300 text-lg font-bold'
+  if (selisihLaciCocok(selisih)) {
+    return 'text-[#0f6430] bg-[#ddfbe9] border-emerald-200'
+  }
+  return 'text-amber-900 bg-amber-50 border-amber-300'
 }

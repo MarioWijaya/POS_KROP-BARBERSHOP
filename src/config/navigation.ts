@@ -83,6 +83,13 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'manajemen',
   },
   {
+    id: 'tutup-kas',
+    label: 'Tutup Kas',
+    path: '/tutup-kas',
+    peran: ['pemilik', 'kasir'],
+    group: 'manajemen',
+  },
+  {
     id: 'pengeluaran',
     label: 'Pengeluaran',
     path: '/pengeluaran',

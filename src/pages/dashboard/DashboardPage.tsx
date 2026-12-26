@@ -341,7 +341,7 @@ export function DashboardPage() {
                   <>
                     Tunai {formatRupiahF2(data.kasIndikatif.tunaiTransaksi)} − keluar{' '}
                     {formatRupiahF2(data.kasIndikatif.pengeluaran)} ·{' '}
-                    <Link to="/pengeluaran" className="underline">
+                    <Link to="/tutup-kas" className="underline">
                       Tutup Kas
                     </Link>
                   </>

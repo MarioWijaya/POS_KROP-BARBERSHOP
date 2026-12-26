@@ -40,7 +40,7 @@ export function RecentTransactionsF2({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Link
-            to="/pengeluaran"
+            to="/tutup-kas"
             className="rounded-lg border border-[#d4d4d4] px-3 py-1 text-[12px] font-semibold text-[#171717] hover:bg-[#f7f8fa]"
           >
             Tutup Kas

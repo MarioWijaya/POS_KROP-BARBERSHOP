@@ -45,24 +45,10 @@ export function OutletContextCard() {
             aria-hidden
           />
           <span className="truncate">
-            {statusLabel} · {outlet.jumlah_kursi} kursi
+            {statusLabel} · {outlet.jumlah_kursi} Kursi
           </span>
         </p>
       </div>
-      <svg
-        className="h-4 w-4 shrink-0 text-neutral-500"
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden
-      >
-        <path
-          d="M6 4l4 4-4 4"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
     </div>
   )
 }

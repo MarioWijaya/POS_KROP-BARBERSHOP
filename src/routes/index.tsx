@@ -4,6 +4,7 @@ import { RequireAplikasi, RequirePeran } from '../auth/RequirePeran'
 import type { Peran } from '../auth/types'
 import { AppLayout } from '../components/layout/AppLayout'
 import { NAV_ITEMS } from '../config/navigation'
+import { DaftarAkunPage } from '../pages/auth/DaftarAkunPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { DashboardPage } from '../pages/dashboard/DashboardPage'
 import { LayananPage } from '../pages/master/layanan/LayananPage'
@@ -16,6 +17,7 @@ import { PelangganPage } from '../pages/pelanggan/PelangganPage'
 import { PayrollPage } from '../pages/payroll/PayrollPage'
 import { LaporanPage } from '../pages/laporan/LaporanPage'
 import { PengeluaranPage } from '../pages/pengeluaran/PengeluaranPage'
+import { TutupKasPage } from '../pages/pengeluaran/TutupKasPage'
 import { PromoPage } from '../pages/promo/PromoPage'
 import { SetelanPage } from '../pages/setelan/SetelanPage'
 
@@ -46,6 +48,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/daftar" element={<DaftarAkunPage />} />
       <Route element={<AuthShell />}>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
@@ -118,6 +121,14 @@ export function AppRoutes() {
             element={
               <Guard id="laporan">
                 <LaporanPage />
+              </Guard>
+            }
+          />
+          <Route
+            path="/tutup-kas"
+            element={
+              <Guard id="tutup-kas">
+                <TutupKasPage />
               </Guard>
             }
           />

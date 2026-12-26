@@ -62,6 +62,11 @@ const ICONS: Record<string, ReactNode> = {
       <path {...stroke} d="M4 12V6h2v6M7 12V4h2v8M10 12V8h2v4" />
     </Ic>
   ),
+  'tutup-kas': (
+    <Ic>
+      <path {...stroke} d="M3 6.5h10v7H3zM5.5 6.5V4.5h5v2" />
+    </Ic>
+  ),
   pengeluaran: (
     <Ic>
       <path {...stroke} d="M4 4h8v8H4zM7 7h2v2H7z" />

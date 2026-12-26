@@ -208,6 +208,35 @@ export async function muatRingkasanMetodeBayar(
   return acc
 }
 
+export type RincianMetodeBayar = {
+  tunai: { jumlah: number; nominal: number }
+  qris: { jumlah: number; nominal: number }
+  transfer: { jumlah: number; nominal: number }
+  kartu: { jumlah: number; nominal: number }
+}
+
+/** Rincian per metode untuk layar Tutup Kas (F5). */
+export async function muatRincianMetodeBayar(
+  filter: FilterPeriode,
+): Promise<RincianMetodeBayar> {
+  const rows = await muatTransaksiSelesai(filter)
+  const kosong = () => ({ jumlah: 0, nominal: 0 })
+  const acc: RincianMetodeBayar = {
+    tunai: kosong(),
+    qris: kosong(),
+    transfer: kosong(),
+    kartu: kosong(),
+  }
+  for (const row of rows) {
+    const m = row.metode_bayar
+    if (m === 'tunai' || m === 'qris' || m === 'transfer' || m === 'kartu') {
+      acc[m].jumlah += 1
+      acc[m].nominal += row.total
+    }
+  }
+  return acc
+}
+
 export async function muatTrenPendapatanHarian(
   outletId: string,
   jumlahHari = 7,
