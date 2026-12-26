@@ -121,7 +121,7 @@ export function KasirModalBayar({
                   aria-pressed={tunai}
                 >
                   <span className="tx-pay-method-icon" aria-hidden>
-                    <Wallet className="h-8 w-8" strokeWidth={1.5} />
+                    <Wallet className="h-6 w-6" strokeWidth={1.75} />
                   </span>
                   <span className="tx-pay-method-title">Tunai</span>
                   <span className="tx-pay-method-sub">Bayar langsung di kasir</span>
@@ -137,7 +137,7 @@ export function KasirModalBayar({
                   aria-pressed={!tunai}
                 >
                   <span className="tx-pay-method-icon tx-pay-method-icon--qris" aria-hidden>
-                    <Smartphone className="h-4 w-4" strokeWidth={2} />
+                    <Smartphone className="h-5 w-5" strokeWidth={2} />
                   </span>
                   <span className="tx-pay-method-title">QRIS</span>
                   <span className="tx-pay-method-sub">Scan QR code</span>
@@ -190,19 +190,19 @@ export function KasirModalBayar({
                         </div>
                       ))}
                     </div>
-                  </div>
 
-                  <div className="tx-pay-quick-row">
-                    {QUICK_CASH.map((nom) => (
-                      <button
-                        key={nom}
-                        type="button"
-                        className="tx-pay-quick"
-                        onClick={() => onUangTeks(String(nom))}
-                      >
-                        {formatRupiah(nom)}
-                      </button>
-                    ))}
+                    <div className="tx-pay-quick-row">
+                      {QUICK_CASH.map((nom) => (
+                        <button
+                          key={nom}
+                          type="button"
+                          className="tx-pay-quick"
+                          onClick={() => onUangTeks(String(nom))}
+                        >
+                          {formatRupiah(nom)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </>
               ) : (

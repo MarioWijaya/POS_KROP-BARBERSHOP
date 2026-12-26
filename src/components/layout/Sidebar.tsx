@@ -26,10 +26,10 @@ export function Sidebar({
   return (
     <nav
       data-ui="sidebar"
-      className={`flex h-full w-[248px] flex-col border-r border-[#eaecef] bg-white ${className}`}
+      className={`flex h-full w-[248px] flex-col border-r border-[#eaecef] bg-white pb-1 ${className}`}
       aria-label="Menu utama"
     >
-      <div className="px-5 pb-2 pt-5">
+      <div className="px-4 pb-1 pt-5">
         <img
           src="/krop-wordmark.png"
           alt="KROP Barbershop"
@@ -62,10 +62,10 @@ function NavSections({
   pathname: string
 }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-1">
+    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
       {grouped.map((section) => (
-        <div key={section.group} className="mb-2 last:mb-0">
-          <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+        <div key={section.group} className="mb-3 last:mb-0">
+          <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
             {section.label}
           </p>
           <ul className="space-y-1">
@@ -84,7 +84,7 @@ function NavSections({
                   title={item.hint}
                   className={({ isActive }) =>
                     [
-                      'flex h-[34px] items-center gap-2.5 rounded-lg px-2 text-[12px] font-medium leading-[17px] transition-colors',
+                      'flex h-[34px] items-center gap-2.5 rounded-lg px-3 text-[12px] font-medium leading-[17px] transition-colors',
                       isActive
                         ? 'bg-krop-ink text-white'
                         : 'text-neutral-700 hover:bg-[#f7f8fa]',

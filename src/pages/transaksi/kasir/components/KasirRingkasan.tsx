@@ -1,4 +1,5 @@
-import { Check, ChevronRight, Minus, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react'
 import type { ItemKeranjang, Promo } from '../../../../lib/transaksi'
 import { formatRupiah } from '../../../../lib/format'
 import { Alert } from '../../../../components/ui/Alert'
@@ -112,6 +113,9 @@ export function KasirRingkasan({
   const onDiskonInput =
     diskonMode === 'rp' ? onDiskonTeks : onDiskonPersenTeks
   const tampilAlasan = diskonManual > 0
+  const [promoTerbuka, setPromoTerbuka] = useState(false)
+  const [kodeTerbuka, setKodeTerbuka] = useState(false)
+  const promoTerpilih = promoPreset.find((p) => p.id === promoId)
 
   return (
     <aside className="tx-cart" data-ui="cart">
@@ -132,7 +136,10 @@ export function KasirRingkasan({
               value={pelangganId || 'walkin'}
               onValueChange={(v) => onPelanggan(!v || v === 'walkin' ? '' : v)}
             >
-              <SelectTrigger className="tx-pilih-pelanggan h-[26px] rounded-full border-[#d4d4d4] bg-white px-3 text-[11px] font-semibold text-[#171717] shadow-none">
+              <SelectTrigger
+                size="sm"
+                className="tx-pilih-pelanggan shadow-none"
+              >
                 <SelectValue placeholder="+ Pilih" />
               </SelectTrigger>
               <SelectContent>
@@ -249,94 +256,139 @@ export function KasirRingkasan({
           ) : null}
         </div>
 
-        <div className="tx-promo-box" data-ui="promos">
-          <div className="tx-promo-box-head">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#525252]">
-              Promo Terpakai
+        <div className="tx-promo-collapse" data-ui="promos">
+          <button
+            type="button"
+            className="tx-promo-collapse-trigger"
+            aria-expanded={promoTerbuka}
+            onClick={() => setPromoTerbuka((v) => !v)}
+          >
+            <span className="min-w-0 flex-1 text-left">
+              <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#525252]">
+                Promo aktif
+              </span>
+              {promoTerpilih && !promoTerbuka ? (
+                <span className="mt-0.5 block truncate text-[11px] font-semibold text-[#166534]">
+                  {promoTerpilih.kode?.trim() || promoTerpilih.nama}
+                </span>
+              ) : (
+                <span className="mt-0.5 block text-[11px] text-[#8e8e8e]">
+                  {promoPreset.length === 0
+                    ? 'Tidak ada promo'
+                    : `${promoPreset.length} tersedia`}
+                </span>
+              )}
             </span>
-            <span className="text-[11px] font-medium text-[#8e8e8e]">Tersedia</span>
-          </div>
-          {promoPreset.length === 0 ? (
-            <p className="px-1 py-3 text-xs text-[#8e8e8e]">Tidak ada promo aktif.</p>
-          ) : (
-            <div className="mt-2 space-y-0">
-              {promoPreset.map((p) => {
-                const selected = promoId === p.id
-                const potongan = potonganUntukPromo(p)
-                const kuota = kuotaTersisa(p)
-                const kode = p.kode?.trim() || p.nama
-                const subtitle =
-                  p.jenis_potongan === 'persen'
-                    ? `Diskon ${p.besaran}% untuk layanan`
-                    : 'Potongan untuk layanan terpilih'
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="tx-promo-option w-full text-left"
-                    data-selected={selected}
-                    onClick={() => onPromo(selected ? null : p.id)}
-                  >
-                    <span
-                      className={cn(
-                        'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
-                        selected
-                          ? 'border-[#166534] bg-[#166534] text-white'
-                          : 'border-[#d4d4d4] bg-white',
-                      )}
-                      aria-hidden
+            <ChevronDown
+              className={cn(
+                'h-4 w-4 shrink-0 text-[#525252] transition-transform',
+                promoTerbuka && 'rotate-180',
+              )}
+              aria-hidden
+            />
+          </button>
+          {promoTerbuka ? (
+            <div className="tx-promo-collapse-panel">
+              {promoPreset.length === 0 ? (
+                <p className="px-3 py-3 text-xs text-[#8e8e8e]">
+                  Tidak ada promo aktif.
+                </p>
+              ) : (
+                promoPreset.map((p) => {
+                  const selected = promoId === p.id
+                  const potongan = potonganUntukPromo(p)
+                  const kuota = kuotaTersisa(p)
+                  const kode = p.kode?.trim() || p.nama
+                  const subtitle =
+                    p.jenis_potongan === 'persen'
+                      ? `Diskon ${p.besaran}% untuk layanan`
+                      : 'Potongan untuk layanan terpilih'
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="tx-promo-option w-full text-left"
+                      data-selected={selected}
+                      onClick={() => onPromo(selected ? null : p.id)}
                     >
-                      {selected ? <Check className="h-2.5 w-2.5" /> : null}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-[#171717]">{kode}</span>
-                        {kuota != null ? (
-                          <span className="shrink-0 text-[10px] text-[#8e8e8e]">
-                            {kuota} lagi
+                      <span
+                        className={cn(
+                          'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
+                          selected
+                            ? 'border-[#166534] bg-[#166534] text-white'
+                            : 'border-[#d4d4d4] bg-white',
+                        )}
+                        aria-hidden
+                      >
+                        {selected ? <Check className="h-2.5 w-2.5" /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="font-semibold text-[#171717]">
+                            {kode}
                           </span>
-                        ) : null}
+                          {kuota != null ? (
+                            <span className="shrink-0 text-[10px] text-[#8e8e8e]">
+                              {kuota} lagi
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-snug text-[#525252]">
+                          {subtitle}
+                        </span>
                       </span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-[#525252]">
-                        {subtitle}
+                      <span className="tx-promo-savings shrink-0">
+                        {potongan > 0 ? `−${formatRupiah(potongan)}` : '—'}
                       </span>
-                    </span>
-                    <span className="tx-promo-savings shrink-0">
-                      {potongan > 0 ? `−${formatRupiah(potongan)}` : '—'}
-                    </span>
-                  </button>
-                )
-              })}
+                    </button>
+                  )
+                })
+              )}
             </div>
-          )}
+          ) : null}
         </div>
 
-        <button
-          type="button"
-          className="tx-kode-promo mt-2 flex w-full items-center gap-2 text-left text-[11px] font-medium text-[#525252]"
-          onClick={() => document.getElementById('tx-promo-kode-input')?.focus()}
-        >
-          <span className="flex h-4 w-4 items-center justify-center rounded-full border border-[#d4d4d4] text-[10px]">
-            ›
-          </span>
-          Pakai Kode Promo Khusus
-        </button>
-        <div className="tx-promo-kode-row mt-2 flex gap-2">
-          <input
-            id="tx-promo-kode-input"
-            type="text"
-            value={promoKode}
-            onChange={(e) => onPromoKode(e.target.value)}
-            placeholder="Kode promo"
-            className="tx-alasan-field flex-1 uppercase"
-          />
-          <button type="button" className="tx-promo-pakai" onClick={onPakaiKode}>
-            Pakai
+        <div className="tx-kode-promo">
+          <button
+            type="button"
+            className="tx-promo-collapse-trigger tx-promo-collapse-trigger--sub"
+            aria-expanded={kodeTerbuka}
+            onClick={() => setKodeTerbuka((v) => !v)}
+          >
+            <span className="text-[11px] font-semibold text-[#525252]">
+              Pakai kode promo khusus
+            </span>
+            <ChevronDown
+              className={cn(
+                'h-4 w-4 shrink-0 text-[#525252] transition-transform',
+                kodeTerbuka && 'rotate-180',
+              )}
+              aria-hidden
+            />
           </button>
+          {kodeTerbuka ? (
+            <div className="tx-promo-kode-row">
+              <input
+                id="tx-promo-kode-input"
+                type="text"
+                value={promoKode}
+                onChange={(e) => onPromoKode(e.target.value)}
+                placeholder="Kode promo"
+                className="tx-alasan-field flex-1 uppercase"
+              />
+              <button
+                type="button"
+                className="tx-promo-pakai"
+                onClick={onPakaiKode}
+              >
+                Pakai
+              </button>
+            </div>
+          ) : null}
+          {promoKodeError ? (
+            <p className="mt-1 px-1 text-[11px] text-red-600">{promoKodeError}</p>
+          ) : null}
         </div>
-        {promoKodeError ? (
-          <p className="mt-1 text-[11px] text-red-600">{promoKodeError}</p>
-        ) : null}
       </div>
 
       <div className="tx-cart-footer">

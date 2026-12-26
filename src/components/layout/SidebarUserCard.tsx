@@ -25,7 +25,7 @@ export function SidebarUserCard({ email, peran, onSignOut }: Props) {
   const nama = email?.split('@')[0]?.replace(/[._]/g, ' ') ?? 'Pengguna'
 
   return (
-    <div className="mt-auto shrink-0 border-t border-neutral-200 p-3">
+    <div className="mt-auto shrink-0 border-t border-neutral-200 px-3 py-3">
       <div className="flex items-center gap-3">
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[11px] font-bold text-white"

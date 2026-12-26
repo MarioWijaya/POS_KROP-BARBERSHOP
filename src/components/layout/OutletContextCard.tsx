@@ -33,7 +33,7 @@ export function OutletContextCard() {
   return (
     <div
       data-ui="outlet"
-      className="mx-4 mt-3 mb-3 flex h-[60px] w-[215px] items-center justify-between gap-2 rounded-[12px] bg-[#171717] px-3 py-2"
+      className="mx-3 mb-2 mt-2 flex min-h-[60px] w-[calc(100%-1.5rem)] items-center justify-between gap-2 rounded-xl bg-[#171717] px-3 py-2.5"
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-semibold leading-4 text-white">
