@@ -121,10 +121,12 @@ export function KasirModalBayar({
                   aria-pressed={tunai}
                 >
                   <span className="tx-pay-method-icon" aria-hidden>
-                    <Wallet className="h-6 w-6" strokeWidth={1.75} />
+                    <Wallet className="h-5 w-5" strokeWidth={1.75} />
                   </span>
-                  <span className="tx-pay-method-title">Tunai</span>
-                  <span className="tx-pay-method-sub">Bayar langsung di kasir</span>
+                  <span className="tx-pay-method-body">
+                    <span className="tx-pay-method-title">Tunai</span>
+                    <span className="tx-pay-method-sub">Bayar langsung di kasir</span>
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -139,13 +141,30 @@ export function KasirModalBayar({
                   <span className="tx-pay-method-icon tx-pay-method-icon--qris" aria-hidden>
                     <Smartphone className="h-5 w-5" strokeWidth={2} />
                   </span>
-                  <span className="tx-pay-method-title">QRIS</span>
-                  <span className="tx-pay-method-sub">Scan QR code</span>
+                  <span className="tx-pay-method-body">
+                    <span className="tx-pay-method-title">QRIS</span>
+                    <span className="tx-pay-method-sub">Scan QR code</span>
+                  </span>
                 </button>
               </div>
 
               {tunai ? (
                 <>
+                  <div
+                    className="tx-pay-quick-row tx-pay-quick-row--nominal"
+                    data-ui="quickCash"
+                  >
+                    {QUICK_CASH.map((nom) => (
+                      <button
+                        key={nom}
+                        type="button"
+                        className="tx-pay-quick"
+                        onClick={() => onUangTeks(String(nom))}
+                      >
+                        {formatRupiah(nom)}
+                      </button>
+                    ))}
+                  </div>
                   <div className="tx-pay-cash-grid">
                     <div className="tx-pay-received-box" data-ui="received">
                       <p className="tx-pay-received-label">Diterima</p>
@@ -188,19 +207,6 @@ export function KasirModalBayar({
                             </button>
                           ))}
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="tx-pay-quick-row">
-                      {QUICK_CASH.map((nom) => (
-                        <button
-                          key={nom}
-                          type="button"
-                          className="tx-pay-quick"
-                          onClick={() => onUangTeks(String(nom))}
-                        >
-                          {formatRupiah(nom)}
-                        </button>
                       ))}
                     </div>
                   </div>

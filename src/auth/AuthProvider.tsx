@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -47,6 +48,7 @@ export function AuthProvider({ children }: Props) {
   const [isPemilik, setIsPemilik] = useState(false)
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [error, setError] = useState<string | null>(null)
+  const profilSiapUntukUserId = useRef<string | null>(null)
 
   const clearProfil = useCallback(() => {
     setPeran(null)
@@ -63,6 +65,7 @@ export function AuthProvider({ children }: Props) {
       setIsPemilik(profil.isPemilik)
       setStatus('ready')
     } catch (err) {
+      profilSiapUntukUserId.current = null
       clearProfil()
       setStatus('error')
       setError(
@@ -78,13 +81,20 @@ export function AuthProvider({ children }: Props) {
       setSession(next)
       setUser(next?.user ?? null)
       if (!next) {
+        profilSiapUntukUserId.current = null
         clearProfil()
         setStatus('ready')
         setError(null)
         return
       }
+      const userId = next.user.id
+      if (profilSiapUntukUserId.current === userId) {
+        setStatus('ready')
+        return
+      }
       setStatus('loading')
       await loadProfil()
+      profilSiapUntukUserId.current = userId
     },
     [clearProfil, loadProfil],
   )
@@ -92,28 +102,26 @@ export function AuthProvider({ children }: Props) {
   useEffect(() => {
     let mounted = true
 
-    void (async () => {
-      const { data, error: sessionError } = await supabase.auth.getSession()
-      if (!mounted) return
-      if (sessionError) {
-        setStatus('error')
-        setError(sessionError.message)
-        return
-      }
-      await applySession(data.session)
-    })()
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (
-        event === 'TOKEN_REFRESHED' ||
-        event === 'USER_UPDATED'
-      ) {
+      if (!mounted) return
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
         if (nextSession) {
           setSession(nextSession)
           setUser(nextSession.user)
         }
+        return
+      }
+      const userId = nextSession?.user?.id
+      if (
+        userId &&
+        profilSiapUntukUserId.current === userId &&
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')
+      ) {
+        setSession(nextSession)
+        setUser(nextSession.user)
+        setStatus('ready')
         return
       }
       void applySession(nextSession)

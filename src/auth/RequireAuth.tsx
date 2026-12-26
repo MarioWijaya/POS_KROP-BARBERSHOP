@@ -6,7 +6,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, status } = useAuth()
   const location = useLocation()
 
-  if (status === 'loading') {
+  if (status === 'loading' && !session) {
     return (
       <div className="flex min-h-svh items-center justify-center bg-neutral-50 text-sm text-neutral-600">
         Memuat sesi…
