@@ -341,6 +341,19 @@ export function RiwayatPage() {
     reload,
   } = useAsyncData(loaderDaftar, [] as TransaksiRingkas[])
 
+  const perHalaman = 10
+  const [halaman, setHalaman] = useState(1)
+  const totalHalaman = Math.max(1, Math.ceil(daftar.length / perHalaman))
+  const halamanAktif = Math.min(halaman, totalHalaman)
+  const daftarHalaman = daftar.slice(
+    (halamanAktif - 1) * perHalaman,
+    halamanAktif * perHalaman,
+  )
+
+  useEffect(() => {
+    setHalaman(1)
+  }, [applied])
+
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [detail, setDetail] = useState<TransaksiDetail | null>(null)
@@ -613,7 +626,7 @@ export function RiwayatPage() {
               </tr>
             </thead>
             <tbody>
-              {daftar.map((row) => (
+              {daftarHalaman.map((row) => (
                 <tr
                   key={row.id}
                   className="border-b border-neutral-100 hover:bg-neutral-50"
@@ -656,6 +669,44 @@ export function RiwayatPage() {
           </table>
         </TableScroll>
       )}
+
+      {!loadingDaftar && !filterInvalid && daftar.length > perHalaman ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-neutral-600">
+          <p>
+            Menampilkan{' '}
+            <span className="font-semibold text-neutral-900">
+              {(halamanAktif - 1) * perHalaman + 1}–
+              {Math.min(halamanAktif * perHalaman, daftar.length)}
+            </span>{' '}
+            dari{' '}
+            <span className="font-semibold text-neutral-900">
+              {daftar.length}
+            </span>{' '}
+            transaksi
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHalaman((p) => Math.max(1, p - 1))}
+              disabled={halamanAktif <= 1}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-40"
+            >
+              Sebelumnya
+            </button>
+            <span className="min-w-[64px] text-center text-xs font-semibold tabular-nums text-neutral-700">
+              {halamanAktif} / {totalHalaman}
+            </span>
+            <button
+              type="button"
+              onClick={() => setHalaman((p) => Math.min(totalHalaman, p + 1))}
+              disabled={halamanAktif >= totalHalaman}
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-40"
+            >
+              Berikutnya
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <Modal
         open={detailOpen}

@@ -192,7 +192,7 @@ export function LayananPage() {
                       <button
                         type="button"
                         onClick={() => bukaUbah(row)}
-                        className="text-sm font-medium text-neutral-700 underline-offset-2 hover:underline"
+                        className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
                       >
                         Ubah
                       </button>

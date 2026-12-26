@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { useAsyncData } from '../../../lib/hooks/useAsyncData'
 import { pesanError } from '../../../lib/errors'
-import { toInt } from '../../../lib/format'
+import { formatRupiahF2, hariIniWita, toInt } from '../../../lib/format'
 import type { Database } from '../../../types/database'
 import { PageHeader } from '../../../components/ui/PageHeader'
 import { Alert } from '../../../components/ui/Alert'
@@ -30,20 +30,39 @@ const formKosong: FormState = {
   aktif: true,
 }
 
-async function muatOutlet() {
-  const { data, error } = await supabase
-    .from('outlet')
-    .select('*')
-    .order('nama', { ascending: true })
-  if (error) throw error
-  return data ?? []
+type DataOutlet = {
+  outlet: Outlet[]
+  barber: { id: string; outlet_id: string; aktif: boolean }[]
+  hariIni: { outlet_id: string; total: number }[]
+}
+
+async function muatOutlet(): Promise<DataOutlet> {
+  const today = hariIniWita()
+  const [outletRes, barberRes, txRes] = await Promise.all([
+    supabase.from('outlet').select('*').order('nama', { ascending: true }),
+    supabase.from('barber').select('id, outlet_id, aktif'),
+    supabase
+      .from('transaksi')
+      .select('outlet_id, total')
+      .eq('status', 'selesai')
+      .eq('tanggal', today),
+  ])
+  if (outletRes.error) throw outletRes.error
+  if (barberRes.error) throw barberRes.error
+  if (txRes.error) throw txRes.error
+  return {
+    outlet: outletRes.data ?? [],
+    barber: barberRes.data ?? [],
+    hariIni: txRes.data ?? [],
+  }
 }
 
 export function OutletPage() {
-  const { data, loading, error, reload } = useAsyncData(
+  const { data: bundle, loading, error, reload } = useAsyncData(
     muatOutlet,
-    [] as Outlet[],
+    { outlet: [] as Outlet[], barber: [], hariIni: [] } as DataOutlet,
   )
+  const data = bundle.outlet
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState<FormState>(formKosong)
   const [formError, setFormError] = useState<string | null>(null)
@@ -125,56 +144,140 @@ export function OutletPage() {
         <p className="text-sm text-neutral-500">Memuat outlet…</p>
       ) : data.length === 0 ? (
         <EmptyState message="Belum ada outlet." />
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
-              <tr>
-                <th className="px-4 py-3">Nama cabang</th>
-                <th className="px-4 py-3">Alamat</th>
-                <th className="px-4 py-3">Telepon</th>
-                <th className="px-4 py-3">Kursi</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {data.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-3 font-medium text-neutral-900">
-                    {row.nama}
-                  </td>
-                  <td className="px-4 py-3 text-neutral-600">{row.alamat ?? '—'}</td>
-                  <td className="px-4 py-3 text-neutral-600">
-                    {row.telepon ?? '—'}
-                  </td>
-                  <td className="px-4 py-3">{row.jumlah_kursi}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        row.aktif
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-neutral-100 text-neutral-500'
-                      }`}
-                    >
-                      {row.aktif ? 'Aktif' : 'Nonaktif'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => bukaUbah(row)}
-                      className="text-sm font-medium text-neutral-700 underline-offset-2 hover:underline"
-                    >
-                      Ubah
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      ) : (() => {
+        const totalOutlet = data.length
+        const totalAktif = data.filter((o) => o.aktif).length
+        const totalKursi = data.reduce((s, o) => s + o.jumlah_kursi, 0)
+        const totalKaryawan = bundle.barber.length
+        const karyawanAktif = bundle.barber.filter((b) => b.aktif).length
+        const totalTransaksi = bundle.hariIni.length
+        const pendapatanHariIni = bundle.hariIni.reduce(
+          (s, t) => s + t.total,
+          0,
+        )
+        return (
+          <>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <KpiBox
+                label="Total outlet"
+                value={String(totalOutlet)}
+                footnote={`${totalAktif} aktif`}
+              />
+              <KpiBox
+                label="Total kursi"
+                value={String(totalKursi)}
+                footnote="Tersebar di semua outlet"
+              />
+              <KpiBox
+                label="Karyawan"
+                value={String(totalKaryawan)}
+                footnote={`${karyawanAktif} aktif sekarang`}
+              />
+              <KpiBox
+                label="Pendapatan hari ini"
+                value={formatRupiahF2(pendapatanHariIni)}
+                footnote={`Semua outlet · ${totalTransaksi} transaksi`}
+              />
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+              {data.map((row) => {
+                const kursi = row.jumlah_kursi
+                const karyawanOutlet = bundle.barber.filter(
+                  (b) => b.outlet_id === row.id,
+                ).length
+                const trxOutlet = bundle.hariIni.filter(
+                  (t) => t.outlet_id === row.id,
+                )
+                const pendapatanOutlet = trxOutlet.reduce(
+                  (s, t) => s + t.total,
+                  0,
+                )
+                return (
+                  <article
+                    key={row.id}
+                    className="flex flex-col rounded-2xl border-2 border-neutral-900 bg-white p-5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                              row.aktif ? 'bg-emerald-500' : 'bg-neutral-300'
+                            }`}
+                            aria-hidden
+                          />
+                          <h2 className="truncate text-lg font-semibold text-neutral-900">
+                            {row.nama}
+                          </h2>
+                        </div>
+                        <p className="mt-1 text-xs text-neutral-500">
+                          {row.alamat?.trim() || 'Alamat belum diisi'}
+                          {row.telepon?.trim() ? ` · ${row.telepon.trim()}` : ''}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                          row.aktif
+                            ? 'bg-neutral-900 text-white'
+                            : 'bg-neutral-100 text-neutral-500'
+                        }`}
+                      >
+                        {row.aktif ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-3 gap-4 border-t border-neutral-200 pt-4">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                          Kursi
+                        </p>
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-neutral-900">
+                          {kursi}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                          Karyawan
+                        </p>
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-neutral-900">
+                          {karyawanOutlet}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                          Trx hari ini
+                        </p>
+                        <p className="mt-1 text-2xl font-semibold tabular-nums text-neutral-900">
+                          {trxOutlet.length}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-end justify-between gap-3 border-t border-neutral-200 pt-4">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                          Pendapatan hari ini
+                        </p>
+                        <p className="mt-1 text-lg font-semibold tabular-nums text-neutral-900">
+                          {formatRupiahF2(pendapatanOutlet)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => bukaUbah(row)}
+                        className="shrink-0 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </>
+        )
+      })()}
 
       <Modal
         open={modalOpen}
@@ -249,6 +352,29 @@ export function OutletPage() {
           </div>
         </form>
       </Modal>
+    </div>
+  )
+}
+
+
+function KpiBox({
+  label,
+  value,
+  footnote,
+}: {
+  label: string
+  value: string
+  footnote: string
+}) {
+  return (
+    <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums text-neutral-900">
+        {value}
+      </p>
+      <p className="mt-1 text-[11px] text-neutral-500">{footnote}</p>
     </div>
   )
 }

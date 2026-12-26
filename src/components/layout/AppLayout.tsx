@@ -40,7 +40,9 @@ export function AppLayout() {
         </div>
       ) : null}
 
-      <div className="pos-shell min-h-svh md:grid">
+      <div
+        className={`pos-shell min-h-svh md:grid${isSale ? ' pos-shell--sale' : ''}`}
+      >
         <div className="hidden md:block">
           <Sidebar
             peran={peran}
@@ -51,11 +53,7 @@ export function AppLayout() {
         </div>
 
         <div className="pos-main flex min-h-svh min-w-0 flex-col">
-          <header
-            className={`sticky top-0 z-30 flex items-center gap-3 border-b border-neutral-200 bg-white/95 backdrop-blur ${
-              isDashboard || isSale ? 'px-4 py-2 md:hidden' : 'px-4 py-3 md:px-5'
-            }`}
-          >
+          <header className="pos-topbar sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur md:px-5">
             <button
               type="button"
               className="rounded-xl border border-neutral-200 px-3 py-2 text-sm font-medium md:hidden"
@@ -63,13 +61,7 @@ export function AppLayout() {
             >
               Menu
             </button>
-            {!isDashboard && !isSale ? (
-              <PageHeading current={current} tanggal={tanggal} />
-            ) : (
-              <span className="text-sm font-semibold text-krop-ink md:hidden">
-                {isSale ? current?.label : "Dashboard"}
-              </span>
-            )}
+            <PageHeading current={current} tanggal={tanggal} />
           </header>
 
           <main

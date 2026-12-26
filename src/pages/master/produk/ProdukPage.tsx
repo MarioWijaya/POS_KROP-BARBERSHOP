@@ -172,11 +172,6 @@ export function ProdukPage() {
       setStokError('Jumlah stok harus angka bulat ≥ 0.')
       return
     }
-    if (!stokCatatan.trim()) {
-      setStokError('Alasan penyesuaian wajib diisi.')
-      return
-    }
-
     const { produk, outlet } = stokTarget
     const current = data.stok.find(
       (s) => s.produk_id === produk.id && s.outlet_id === outlet.id,
@@ -213,7 +208,7 @@ export function ProdukPage() {
         perubahan,
         stok_setelah: jumlahBaru,
         alasan: 'penyesuaian',
-        catatan: stokCatatan.trim(),
+        catatan: stokCatatan.trim() || null,
       })
       err = res.error
     }
@@ -284,7 +279,7 @@ export function ProdukPage() {
                     <button
                       type="button"
                       onClick={() => bukaUbah(row)}
-                      className="text-sm font-medium text-neutral-700 underline-offset-2 hover:underline"
+                      className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
                     >
                       Ubah
                     </button>
@@ -429,10 +424,10 @@ export function ProdukPage() {
             />
           </label>
           <label className="block text-sm font-medium text-neutral-700">
-            Alasan penyesuaian (wajib)
+            Alasan penyesuaian (opsional)
             <textarea
-              required
               rows={3}
+              placeholder="Contoh: stok opname, barang rusak, koreksi input"
               value={stokCatatan}
               onChange={(e) => setStokCatatan(e.target.value)}
               className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base"

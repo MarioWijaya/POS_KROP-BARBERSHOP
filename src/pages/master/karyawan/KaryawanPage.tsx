@@ -280,25 +280,25 @@ export function KaryawanPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-3">
+                      <div className="flex flex-wrap justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => bukaGaji(row)}
-                          className="text-sm font-medium text-neutral-700 underline-offset-2 hover:underline"
+                          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
                         >
                           Gaji
                         </button>
                         <button
                           type="button"
                           onClick={() => setDetailTarget(row)}
-                          className="text-sm font-medium text-neutral-700 underline-offset-2 hover:underline"
+                          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
                         >
                           Riwayat
                         </button>
                         <button
                           type="button"
                           onClick={() => bukaUbah(row)}
-                          className="text-sm font-medium text-neutral-700 underline-offset-2 hover:underline"
+                          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
                         >
                           Ubah
                         </button>

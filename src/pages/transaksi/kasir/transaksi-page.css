@@ -1,7 +1,25 @@
 @media (min-width: 1200px) {
+  .pos-shell--sale {
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .pos-shell--sale .pos-main {
+    height: 100svh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .pos-main--tx {
     padding: 0;
     background: #f7f8fa;
+  }
+
+  .pos-shell--sale .pos-main--tx {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .tx-page {
@@ -18,11 +36,24 @@
     background: #f7f8fa;
   }
 
+  .pos-shell--sale .tx-page {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
   .tx-catalog {
     min-width: 0;
     display: grid;
     gap: 20px;
     align-content: start;
+  }
+
+  .pos-shell--sale .tx-catalog {
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
   }
 
   .tx-header {
@@ -218,15 +249,33 @@
     overflow: hidden;
   }
 
+  .pos-shell--sale .tx-cart {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+
   .tx-cart-scroll {
     flex: 1;
     min-height: 0;
+    overflow: hidden;
+    padding-right: 2px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tx-cart-items {
+    flex: 1 1 auto;
+    min-height: 96px;
     overflow-y: auto;
     padding-right: 2px;
   }
 
-  .tx-cart-items {
-    min-height: 96px;
+  .pos-shell--sale .tx-cart-customer,
+  .pos-shell--sale .tx-discount-block,
+  .pos-shell--sale .tx-promo-collapse,
+  .pos-shell--sale .tx-kode-promo {
+    flex-shrink: 0;
   }
 
 
