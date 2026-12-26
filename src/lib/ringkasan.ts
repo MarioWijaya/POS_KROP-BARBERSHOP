@@ -26,22 +26,37 @@ export type BarisBreakdown = {
 
 export type PeriodeDashboard = 'hari' | '7' | '30'
 
-/** Rentang tanggal untuk KPI dashboard (inklusif, WITA YYYY-MM-DD). */
+/**
+ * Rentang tanggal untuk KPI dashboard (inklusif, WITA YYYY-MM-DD):
+ * hari = hari ini saja; 7 = Senin–Minggu minggu ini;
+ * 30 = 4 minggu (Senin–Minggu) termasuk minggu ini.
+ */
 export function filterPeriodeDashboard(
   preset: PeriodeDashboard,
   outletId: string,
   akhir: string = hariIniWita(),
 ): FilterPeriode {
-  const end = new Date(`${akhir}T00:00:00Z`)
-  const start = new Date(end)
-  if (preset === '7') start.setUTCDate(start.getUTCDate() - 6)
-  else if (preset === '30') start.setUTCDate(start.getUTCDate() - 29)
   const fmt = (d: Date) => d.toISOString().slice(0, 10)
-  return {
-    tanggalDari: fmt(start),
-    tanggalSampai: akhir,
-    outletId,
+
+  if (preset === 'hari') {
+    return { tanggalDari: akhir, tanggalSampai: akhir, outletId }
   }
+
+  const end = new Date(`${akhir}T00:00:00Z`)
+  const hariMinggu = end.getUTCDay() // 0 = Minggu, 1 = Senin, ...
+  const selisihSenin = (hariMinggu + 6) % 7
+  const senin = new Date(end)
+  senin.setUTCDate(senin.getUTCDate() - selisihSenin)
+  const minggu = new Date(senin)
+  minggu.setUTCDate(minggu.getUTCDate() + 6)
+
+  if (preset === '7') {
+    return { tanggalDari: fmt(senin), tanggalSampai: fmt(minggu), outletId }
+  }
+
+  const mulai = new Date(senin)
+  mulai.setUTCDate(mulai.getUTCDate() - 21)
+  return { tanggalDari: fmt(mulai), tanggalSampai: fmt(minggu), outletId }
 }
 
 type AktivitasMentah = {
@@ -257,32 +272,80 @@ export async function muatRincianMetodeBayar(
   return acc
 }
 
-export async function muatTrenPendapatanHarian(
+export type TitikTren = {
+  /** Kunci unik bucket (tanggal mulai bucket). */
+  key: string
+  /** Label pendek pada sumbu grafik: "Sen".."Min", "Mg 1", atau "Hari ini". */
+  label: string
+  /** Rentang tanggal bucket (inklusif, YYYY-MM-DD). */
+  dari: string
+  sampai: string
+  pendapatan: number
+}
+
+const HARI_SINGKAT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
+
+function namaHari(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return iso
+  return HARI_SINGKAT[d.getUTCDay()] ?? iso
+}
+
+/**
+ * Titik tren pendapatan untuk periode terpilih.
+ * - `harian`: satu titik per hari dalam rentang; untuk rentang 1 hari label "Hari ini".
+ * - `mingguan`: satu titik per minggu (Senin–Minggu), label "Mg 1", "Mg 2", ...
+ */
+export async function muatTrenPendapatan(
   outletId: string,
-  jumlahHari = 7,
-  akhir: string = hariIniWita(),
-): Promise<{ tanggal: string; pendapatan: number }[]> {
-  const end = new Date(`${akhir}T00:00:00Z`)
-  const start = new Date(end)
-  start.setUTCDate(start.getUTCDate() - (jumlahHari - 1))
-  const tanggalDari = start.toISOString().slice(0, 10)
-  const rows = await muatTransaksiSelesai({
-    tanggalDari,
-    tanggalSampai: akhir,
-    outletId,
-  })
-  const byDay = new Map<string, number>()
-  for (let i = 0; i < jumlahHari; i++) {
-    const d = new Date(start)
-    d.setUTCDate(d.getUTCDate() + i)
-    byDay.set(d.toISOString().slice(0, 10), 0)
+  filter: FilterPeriode,
+  mode: 'harian' | 'mingguan' = 'harian',
+): Promise<TitikTren[]> {
+  const rows = await muatTransaksiSelesai({ ...filter, outletId })
+  const fmt = (d: Date) => d.toISOString().slice(0, 10)
+  const awal = new Date(`${filter.tanggalDari}T00:00:00Z`)
+  const akhir = new Date(`${filter.tanggalSampai}T00:00:00Z`)
+  const jumlahHari = Math.max(1, Math.round((akhir.getTime() - awal.getTime()) / 86_400_000) + 1)
+  const satuHari = filter.tanggalDari === filter.tanggalSampai
+
+  const buckets: { key: string; label: string; dari: string; sampai: string }[] = []
+
+  if (mode === 'mingguan') {
+    for (let i = 0; i < jumlahHari; i += 7) {
+      const mulai = new Date(awal)
+      mulai.setUTCDate(mulai.getUTCDate() + i)
+      const selesai = new Date(mulai)
+      selesai.setUTCDate(selesai.getUTCDate() + 6)
+      const sampai = selesai > akhir ? akhir : selesai
+      buckets.push({
+        key: fmt(mulai),
+        label: `Mg ${Math.floor(i / 7) + 1}`,
+        dari: fmt(mulai),
+        sampai: fmt(sampai),
+      })
+    }
+  } else {
+    for (let i = 0; i < jumlahHari; i++) {
+      const d = new Date(awal)
+      d.setUTCDate(d.getUTCDate() + i)
+      const iso = fmt(d)
+      buckets.push({
+        key: iso,
+        label: satuHari ? 'Hari ini' : namaHari(iso),
+        dari: iso,
+        sampai: iso,
+      })
+    }
   }
-  for (const row of rows) {
-    byDay.set(row.tanggal, (byDay.get(row.tanggal) ?? 0) + row.total)
-  }
-  return [...byDay.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([tanggal, pendapatan]) => ({ tanggal, pendapatan }))
+
+  return buckets.map((b) => ({
+    ...b,
+    pendapatan: rows.reduce(
+      (sum, row) =>
+        row.tanggal >= b.dari && row.tanggal <= b.sampai ? sum + row.total : sum,
+      0,
+    ),
+  }))
 }
 
 export async function muatDashboard(args: {

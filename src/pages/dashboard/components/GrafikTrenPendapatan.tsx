@@ -1,13 +1,7 @@
 import { formatRupiahF2 } from '../../../lib/format'
+import type { TitikTren } from '../../../lib/ringkasan'
 
-const HARI_SINGKAT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 const PLOT_H = 96
-
-function labelHari(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`)
-  if (Number.isNaN(d.getTime())) return iso
-  return HARI_SINGKAT[d.getUTCDay()] ?? iso
-}
 
 function singkatRupiah(n: number): string {
   if (n >= 1_000_000) return `${Math.round(n / 100_000) / 10}jt`
@@ -16,9 +10,9 @@ function singkatRupiah(n: number): string {
 }
 
 type Props = {
-  titik: { tanggal: string; pendapatan: number }[]
-  hariAktif: string
-  onHariAktif: (tanggal: string) => void
+  titik: TitikTren[]
+  titikAktifKey: string | null
+  onPilihTitik: (t: TitikTren) => void
   ringkasanMetode?: {
     tunai: number
     qris: number
@@ -26,18 +20,25 @@ type Props = {
   }
   jumlahPelanggan?: number
   memuatRingkasan?: boolean
+  /** "hari terpilih" untuk harian, "periode terpilih" untuk mingguan. */
+  labelTerpilih?: string
+  /** "Ketuk hari untuk rincian" / "Ketuk minggu untuk rincian". */
+  petunjuk?: string
 }
 
 export function GrafikTrenPendapatan({
   titik,
-  hariAktif,
-  onHariAktif,
+  titikAktifKey,
+  onPilihTitik,
   ringkasanMetode,
   jumlahPelanggan,
   memuatRingkasan,
+  labelTerpilih = 'hari terpilih',
+  petunjuk = 'Ketuk hari untuk rincian',
 }: Props) {
   const max = Math.max(...titik.map((t) => t.pendapatan), 1)
-  const hariPilih = titik.find((t) => t.tanggal === hariAktif)
+  const hariPilih = titik.find((t) => t.key === titikAktifKey)
+  const satuTitik = titik.length === 1
 
   const pctTunai =
     ringkasanMetode && ringkasanMetode.total > 0
@@ -54,31 +55,36 @@ export function GrafikTrenPendapatan({
         <h2 className="m-0 text-[18px] font-semibold leading-6 text-[#171717]">
           Tren Pendapatan
         </h2>
-        <p className="m-0 text-[11px] text-neutral-500">Ketuk hari untuk rincian</p>
+        <p className="m-0 text-[11px] text-neutral-500">{petunjuk}</p>
         {hariPilih ? (
           <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-semibold text-[#166534]">
-            {formatTanggalPendek(hariPilih.tanggal)} ·{' '}
-            {singkatRupiah(hariPilih.pendapatan)}
+            {labelBucket(hariPilih)} · {singkatRupiah(hariPilih.pendapatan)}
           </span>
         ) : null}
       </div>
 
       <div
-        className="relative flex items-end gap-[26px] border-b border-[#eaecef] pb-6"
+        className={[
+          'relative flex items-end border-b border-[#eaecef] pb-6',
+          satuTitik ? 'justify-center' : 'gap-[14px] overflow-x-auto',
+        ].join(' ')}
         style={{ minHeight: PLOT_H + 40 }}
       >
         {titik.map((t) => {
-          const terpilih = t.tanggal === hariAktif
+          const terpilih = t.key === titikAktifKey
           const tinggi =
             max > 0 ? Math.max(4, Math.round((t.pendapatan / max) * PLOT_H)) : 4
           return (
             <button
-              key={t.tanggal}
+              key={t.key}
               type="button"
               aria-pressed={terpilih}
-              aria-label={`${t.tanggal}, ${formatRupiahF2(t.pendapatan)}`}
-              onClick={() => onHariAktif(t.tanggal)}
-              className="flex flex-col items-center gap-1 bg-transparent p-0"
+              aria-label={`${labelBucket(t)}, ${formatRupiahF2(t.pendapatan)}`}
+              onClick={() => onPilihTitik(t)}
+              className={[
+                'flex flex-col items-center gap-1 bg-transparent p-0',
+                satuTitik ? 'min-w-[120px]' : '',
+              ].join(' ')}
             >
               {t.pendapatan > 0 ? (
                 <span
@@ -103,7 +109,7 @@ export function GrafikTrenPendapatan({
                   terpilih ? 'text-[#171717]' : 'text-neutral-500'
                 }`}
               >
-                {labelHari(t.tanggal)}
+                {t.label}
               </span>
             </button>
           )
@@ -127,21 +133,33 @@ export function GrafikTrenPendapatan({
         <KotakRingkasan
           label="PELANGGAN"
           utama={String(jumlahPelanggan ?? 0)}
-          sekunder="hari terpilih"
+          sekunder={labelTerpilih}
         />
       </div>
     </div>
   )
 }
 
-function formatTanggalPendek(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`)
-  if (Number.isNaN(d.getTime())) return iso
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Makassar',
-  }).format(d)
+function labelBucket(t: TitikTren): string {
+  if (t.dari === t.sampai) {
+    const d = new Date(`${t.dari}T12:00:00Z`)
+    if (Number.isNaN(d.getTime())) return t.dari
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'Asia/Makassar',
+    }).format(d)
+  }
+  const fmt = (iso: string) => {
+    const d = new Date(`${iso}T12:00:00Z`)
+    if (Number.isNaN(d.getTime())) return iso
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'Asia/Makassar',
+    }).format(d)
+  }
+  return `${fmt(t.dari)}–${fmt(t.sampai)}`
 }
 
 function KotakRingkasan({
