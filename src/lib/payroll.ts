@@ -213,6 +213,37 @@ export async function setModeKomisi(args: {
   return data as number
 }
 
+/** Aturan khusus per layanan/produk (mengisi `sasaran_id`). */
+export async function setKomisiSasaran(args: {
+  jenis: JenisKomisi
+  sasaranId: string
+  mode: ModeKomisi
+  berlakuMulai: string
+  nilai: number
+  label?: string | null
+}): Promise<number> {
+  const { data, error } = await supabase.rpc('fn_set_komisi_sasaran', {
+    p_jenis: args.jenis,
+    p_sasaran_id: args.sasaranId,
+    p_mode: args.mode,
+    p_berlaku_mulai: args.berlakuMulai,
+    p_nilai: args.nilai,
+    p_label: args.label ?? null,
+  })
+  if (error) throw error
+  return data as number
+}
+
+export async function muatDaftarProdukKomisi(): Promise<{ id: string; nama: string }[]> {
+  const { data, error } = await supabase
+    .from('produk')
+    .select('id, nama')
+    .eq('aktif', true)
+    .order('nama')
+  if (error) throw error
+  return data ?? []
+}
+
 export function teksRekapWhatsApp(
   namaOutlet: string,
   periode: string,

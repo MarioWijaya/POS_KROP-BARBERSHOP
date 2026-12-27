@@ -1207,6 +1207,17 @@ export type Database = {
         }
         Returns: number
       }
+      fn_set_komisi_sasaran: {
+        Args: {
+          p_berlaku_mulai: string
+          p_jenis: Database["public"]["Enums"]["jenis_komisi"]
+          p_label?: string | null
+          p_mode: Database["public"]["Enums"]["mode_komisi"]
+          p_nilai: number
+          p_sasaran_id: string
+        }
+        Returns: number
+      }
       fn_siapkan_pembayaran: {
         Args: { p_outlet: string; p_periode: string }
         Returns: {

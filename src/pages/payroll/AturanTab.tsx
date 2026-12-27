@@ -11,16 +11,18 @@ import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { pesanError } from '../../lib/errors'
 import { formatRupiah, formatTanggal, hariIniWita } from '../../lib/format'
-import { formatAturanKomisi } from '../../lib/komisi'
+import { cariAturanBerlaku, formatAturanKomisi } from '../../lib/komisi'
 import {
   SASARAN_DEFAULT_KOMISI,
   bulanKePeriode,
   labelBulan,
   modeAktif,
   muatAturanKomisi,
+  muatDaftarProdukKomisi,
   muatKomisiTransaksi,
   periodeKeBulan,
   pratinjauDampak,
+  setKomisiSasaran,
   setModeKomisi,
   validasiSetModeKomisi,
   type AturanKomisi,
@@ -50,36 +52,118 @@ export function AturanTab() {
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
+  const [daftarProduk, setDaftarProduk] = useState<{ id: string; nama: string }[]>([])
+  const [produkId, setProdukId] = useState('')
+  const [modeProdukOverride, setModeProdukOverride] = useState<ModeKomisi>('nominal')
+  const [berlakuMulaiProduk, setBerlakuMulaiProduk] = useState(() => hariIniWita())
+  const [nilaiProduk, setNilaiProduk] = useState('')
+  const [produkFormError, setProdukFormError] = useState<string | null>(null)
+  const [savingProduk, setSavingProduk] = useState(false)
+
   const perluReview = useMemo(
     () => aturan.filter((a) => a.perlu_review),
     [aturan],
   )
 
-  const reload = useCallback(async () => {
-    setLoading(true)
+  const labelProduk = useMemo(() => {
+    const map = new Map(daftarProduk.map((p) => [p.id, p.nama]))
+    return (sasaranId: string | null) => {
+      if (!sasaranId) return null
+      return map.get(sasaranId) ?? null
+    }
+  }, [daftarProduk])
+
+  const aturanProdukOverride = useMemo(
+    () => aturan.filter((a) => a.jenis === 'produk' && a.sasaran_id),
+    [aturan],
+  )
+
+  const reload = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true)
     setError(null)
     try {
       const today = hariIniWita()
-      const [rows, hist, ml, mp] = await Promise.all([
+      const [rows, hist, ml, mp, produk] = await Promise.all([
         muatAturanKomisi(),
         muatKomisiTransaksi(80),
         modeAktif('layanan', today),
         modeAktif('produk', today),
+        muatDaftarProdukKomisi(),
       ])
       setAturan(rows)
       setHistori(hist)
       setModeLayanan(ml)
       setModeProduk(mp)
+      setDaftarProduk(produk)
+      setProdukId((prev) => {
+        if (prev && produk.some((p) => p.id === prev)) return prev
+        return produk[0]?.id ?? ''
+      })
     } catch (err) {
       setError(pesanError(err))
     } finally {
-      setLoading(false)
+      if (!opts?.silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void reload()
   }, [reload])
+
+  useEffect(() => {
+    if (!produkId) return
+    const today = hariIniWita()
+    const berlaku = cariAturanBerlaku(aturan, 'produk', produkId, today)
+    if (!berlaku || berlaku.sasaran_id !== produkId) {
+      setModeProdukOverride(modeProduk ?? 'nominal')
+      setNilaiProduk('')
+      return
+    }
+    setModeProdukOverride(berlaku.mode)
+    setNilaiProduk(
+      String(berlaku.mode === 'persen' ? (berlaku.persen ?? 0) : (berlaku.nominal ?? 0)),
+    )
+    if (berlaku.berlaku_mulai) {
+      setBerlakuMulaiProduk(berlaku.berlaku_mulai)
+    }
+  }, [produkId, aturan, modeProduk])
+
+  async function handleSimpanProduk(event: FormEvent) {
+    event.preventDefault()
+    setProdukFormError(null)
+    if (!produkId) {
+      setProdukFormError('Pilih produk terlebih dahulu.')
+      return
+    }
+    const parsed = validasiSetModeKomisi({
+      jenis: 'produk',
+      mode: modeProdukOverride,
+      berlakuMulai: berlakuMulaiProduk,
+      nilai: nilaiProduk,
+    })
+    if (parsed.error) {
+      setProdukFormError(parsed.error)
+      return
+    }
+    const nama =
+      daftarProduk.find((p) => p.id === produkId)?.nama ?? 'Produk'
+    setSavingProduk(true)
+    try {
+      await setKomisiSasaran({
+        jenis: 'produk',
+        sasaranId: produkId,
+        mode: modeProdukOverride,
+        berlakuMulai: berlakuMulaiProduk,
+        nilai: parsed.nilai,
+        label: `Komisi: ${nama}`,
+      })
+      await reload({ silent: true })
+    } catch (err) {
+      setProdukFormError(pesanError(err))
+    } finally {
+      setSavingProduk(false)
+    }
+  }
 
   async function handlePratinjau() {
     setFormError(null)
@@ -159,7 +243,8 @@ export function AturanTab() {
           Ubah default komisi
         </h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Berlaku untuk transaksi mendatang. Pratinjau dampak sebelum menyimpan.
+          Default global untuk semua layanan atau semua produk. Untuk komisi per produk,
+          gunakan bagian di bawah. Pratinjau dampak sebelum menyimpan.
         </p>
         <form className="mt-4 space-y-4" onSubmit={(e) => void handleSimpan(e)}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -170,8 +255,8 @@ export function AturanTab() {
                 onChange={(e) => setJenis(e.target.value as JenisKomisi)}
                 className="rounded-lg border border-neutral-300 px-3 py-2"
               >
-                <option value="layanan">Layanan</option>
-                <option value="produk">Produk</option>
+                <option value="layanan">Layanan (default)</option>
+                <option value="produk">Produk (default semua)</option>
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
@@ -276,6 +361,118 @@ export function AturanTab() {
         ) : null}
       </section>
 
+      <section className="rounded-xl border border-neutral-200 bg-white p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Komisi per produk</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          Pilih produk, lalu atur komisi khusus. Override ini menggantikan default
+          produk untuk transaksi mendatang. Membutuhkan{' '}
+          <code className="text-xs">fn_set_komisi_sasaran</code> di database.
+        </p>
+        {daftarProduk.length === 0 ? (
+          <p className="mt-4 text-sm text-neutral-500">
+            Belum ada produk aktif. Tambahkan di menu Master Produk.
+          </p>
+        ) : (
+          <form className="mt-4 space-y-4" onSubmit={(e) => void handleSimpanProduk(e)}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="flex flex-col gap-1 text-sm sm:col-span-2 lg:col-span-2">
+                <span className="font-medium">Produk</span>
+                <select
+                  value={produkId}
+                  onChange={(e) => setProdukId(e.target.value)}
+                  className="rounded-lg border border-neutral-300 px-3 py-2"
+                  required
+                >
+                  {daftarProduk.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium">Mode</span>
+                <select
+                  value={modeProdukOverride}
+                  onChange={(e) => setModeProdukOverride(e.target.value as ModeKomisi)}
+                  className="rounded-lg border border-neutral-300 px-3 py-2"
+                >
+                  <option value="nominal">Nominal</option>
+                  <option value="persen">Persen</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium">Berlaku mulai</span>
+                <input
+                  type="date"
+                  value={berlakuMulaiProduk}
+                  onChange={(e) => setBerlakuMulaiProduk(e.target.value)}
+                  required
+                  className="rounded-lg border border-neutral-300 px-3 py-2"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm lg:col-span-2">
+                <span className="font-medium">
+                  Nilai {modeProdukOverride === 'persen' ? '(%)' : '(Rp)'}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  placeholder={
+                    modeProdukOverride === 'persen' ? 'Contoh: 10' : 'Contoh: 5000'
+                  }
+                  value={nilaiProduk}
+                  onChange={(e) => setNilaiProduk(e.target.value)}
+                  required
+                  className="rounded-lg border border-neutral-300 px-3 py-2"
+                />
+              </label>
+            </div>
+            {produkFormError ? <Alert tone="error">{produkFormError}</Alert> : null}
+            <button
+              type="submit"
+              disabled={savingProduk}
+              className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {savingProduk ? 'Menyimpan…' : 'Simpan komisi produk'}
+            </button>
+          </form>
+        )}
+        {aturanProdukOverride.length > 0 ? (
+          <div className="mt-4 border-t border-neutral-100 pt-4">
+            <h3 className="text-sm font-semibold text-neutral-800">
+              Produk dengan override aktif/tercatat
+            </h3>
+            <ul className="mt-2 space-y-1 text-sm text-neutral-600">
+              {Array.from(
+                new Set(aturanProdukOverride.map((a) => a.sasaran_id).filter(Boolean)),
+              ).map((id) => {
+                const nama = labelProduk(id) ?? id
+                const terbaru = aturanProdukOverride.find((a) => a.sasaran_id === id)
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      className="text-left font-medium text-neutral-900 underline decoration-neutral-300 underline-offset-2"
+                      onClick={() => setProdukId(id!)}
+                    >
+                      {nama}
+                    </button>
+                    {terbaru ? (
+                      <span className="text-neutral-500">
+                        {' '}
+                        — {formatAturanKomisi(terbaru, 'unit')}
+                      </span>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-neutral-900">
           Garis waktu aturan
@@ -292,8 +489,11 @@ export function AturanTab() {
                 className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm"
               >
                 <p className="font-medium text-neutral-900">
-                  {row.label ?? (row.sasaran_id ? 'Override' : 'Default')} ·{' '}
-                  {row.jenis}
+                  {row.jenis === 'produk' && row.sasaran_id
+                    ? (labelProduk(row.sasaran_id) ?? row.label ?? 'Produk')
+                    : (row.label ?? (row.sasaran_id ? 'Override' : 'Default'))}{' '}
+                  · {row.jenis}
+                  {row.sasaran_id && row.jenis === 'produk' ? ' (per produk)' : ''}
                 </p>
                 <p className="text-neutral-600">
                   {formatAturanKomisi(row, row.jenis === 'layanan' ? 'kepala' : 'unit')}{' '}
@@ -319,8 +519,11 @@ export function AturanTab() {
           <ul className="mt-2 list-inside list-disc text-sm text-amber-900">
             {perluReview.map((row) => (
               <li key={row.id}>
-                {row.jenis} — {row.label ?? row.id} (mulai{' '}
-                {formatTanggal(row.berlaku_mulai)})
+                {row.jenis} —{' '}
+                {row.jenis === 'produk' && row.sasaran_id
+                  ? (labelProduk(row.sasaran_id) ?? row.label ?? row.id)
+                  : (row.label ?? row.id)}{' '}
+                (mulai {formatTanggal(row.berlaku_mulai)})
               </li>
             ))}
           </ul>
