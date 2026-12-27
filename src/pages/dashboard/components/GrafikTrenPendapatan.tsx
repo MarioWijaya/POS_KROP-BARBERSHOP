@@ -1,7 +1,7 @@
 import { formatRupiahF2 } from '../../../lib/format'
 import type { TitikTren } from '../../../lib/ringkasan'
 
-const PLOT_H = 96
+const PLOT_H = 132
 
 function singkatRupiah(n: number): string {
   if (n >= 1_000_000) return `${Math.round(n / 100_000) / 10}jt`
@@ -50,7 +50,7 @@ export function GrafikTrenPendapatan({
       : 0
 
   return (
-    <div>
+    <div className="flex h-full w-full min-w-0 flex-col">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-[18px] font-semibold leading-6 text-[#171717]">
           Tren Pendapatan
@@ -64,11 +64,11 @@ export function GrafikTrenPendapatan({
       </div>
 
       <div
-        className={[
-          'relative flex items-end border-b border-[#eaecef] pb-6',
-          satuTitik ? 'justify-center' : 'gap-[14px] overflow-x-auto',
-        ].join(' ')}
-        style={{ minHeight: PLOT_H + 40 }}
+        className="relative grid w-full min-w-0 flex-1 items-end gap-2 border-b border-[#eaecef] pb-6"
+        style={{
+          minHeight: PLOT_H + 52,
+          gridTemplateColumns: `repeat(${Math.max(titik.length, 1)}, minmax(0, 1fr))`,
+        }}
       >
         {titik.map((t) => {
           const terpilih = t.key === titikAktifKey
@@ -82,8 +82,8 @@ export function GrafikTrenPendapatan({
               aria-label={`${labelBucket(t)}, ${formatRupiahF2(t.pendapatan)}`}
               onClick={() => onPilihTitik(t)}
               className={[
-                'flex flex-col items-center gap-1 bg-transparent p-0',
-                satuTitik ? 'min-w-[120px]' : '',
+                'flex min-w-0 w-full flex-col items-center gap-1.5 bg-transparent px-1.5 py-0',
+                satuTitik ? 'col-span-full max-w-[12rem] justify-self-center' : '',
               ].join(' ')}
             >
               {t.pendapatan > 0 ? (
@@ -99,7 +99,7 @@ export function GrafikTrenPendapatan({
               )}
               <span
                 className={[
-                  'w-[29px] rounded-t-md',
+                  'w-full rounded-t-md',
                   terpilih ? 'bg-[#171717]' : 'bg-neutral-200',
                 ].join(' ')}
                 style={{ height: tinggi }}

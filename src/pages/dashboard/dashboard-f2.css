@@ -130,7 +130,12 @@
   }
 
   .insight-grid > .panel {
-    min-height: 315px;
+    min-height: 360px;
+  }
+
+  .insight-grid > .panel[data-ui='trend'] {
+    display: flex;
+    flex-direction: column;
   }
 
   .dashboard .transactions {
