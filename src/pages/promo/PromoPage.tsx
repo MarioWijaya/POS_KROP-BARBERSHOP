@@ -1,7 +1,12 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react'
 import { useAsyncData } from '../../lib/hooks/useAsyncData'
 import { pesanError } from '../../lib/errors'
-import { formatTanggal, hariIniWita } from '../../lib/format'
+import { formatRupiah, formatTanggal, hariIniWita } from '../../lib/format'
 import {
   LABEL_CAKUPAN,
   LABEL_JALUR,
@@ -19,8 +24,15 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Modal } from '../../components/ui/Modal'
+import {
+  TablePagination,
+  gunakanPotonganHalaman,
+} from '../../components/ui/TablePagination'
+import { promoSedangBerlaku } from '../../lib/transaksi'
 
 type Promo = Database['public']['Tables']['promo']['Row']
+
+type FilterPromo = 'semua' | 'aktif' | 'berakhir' | 'nonaktif'
 
 const formKosong = (): FormPromo => ({
   id: null,
@@ -42,12 +54,32 @@ function tanggalUntukInput(value: string | null): string {
   return value.slice(0, 10)
 }
 
+function hariSampaiBerakhir(berakhir: string | null): number | null {
+  if (!berakhir) return null
+  const end = new Date(`${berakhir.slice(0, 10)}T12:00:00Z`)
+  if (Number.isNaN(end.getTime())) return null
+  const now = new Date()
+  const diff = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+  return diff
+}
+
+function labelBerakhir(row: Promo): string {
+  if (!row.berakhir) return 'Tanpa batas'
+  const hari = hariSampaiBerakhir(row.berakhir)
+  if (hari !== null && hari < 0) return 'Selesai'
+  if (hari !== null && hari <= 31) {
+    return `Berakhir ${formatTanggal(row.berakhir).split(' ').slice(-2).join(' ').toUpperCase()}`
+  }
+  return `Berakhir ${formatTanggal(row.berakhir)}`
+}
+
 export function PromoPage() {
   const { data, loading, error, reload } = useAsyncData(muatDataPromo, {
     promo: [] as Promo[],
     promo_layanan: [] as Database['public']['Tables']['promo_layanan']['Row'][],
     layanan: [] as { id: string; nama: string; aktif: boolean }[],
     outlet: [] as { id: string; nama: string }[],
+    totalDiskonDiberikan: 0,
   })
 
   const linkByPromo = useMemo(() => {
@@ -63,6 +95,58 @@ export function PromoPage() {
   const namaLayanan = useMemo(() => {
     return new Map(data.layanan.map((l) => [l.id, l.nama]))
   }, [data.layanan])
+
+  const [filter, setFilter] = useState<FilterPromo>('semua')
+  const [cari, setCari] = useState('')
+  const [halaman, setHalaman] = useState(1)
+  const perHalaman = 6
+
+  const ringkasan = useMemo(() => {
+    const now = new Date()
+    let aktifBerlaku = 0
+    let hampirBerakhir = 0
+    let totalPemakaian = 0
+    let terlaris: Promo | null = null
+
+    for (const row of data.promo) {
+      totalPemakaian += row.terpakai
+      const berlaku =
+        row.aktif &&
+        promoSedangBerlaku(row, row.outlet_id, now) &&
+        (row.kuota === null || row.terpakai < row.kuota)
+      if (berlaku) aktifBerlaku += 1
+      const hari = row.berakhir ? hariSampaiBerakhir(row.berakhir) : null
+      if (berlaku && hari !== null && hari >= 0 && hari < 14) hampirBerakhir += 1
+      if (!terlaris || row.terpakai > terlaris.terpakai) terlaris = row
+    }
+
+    return {
+      aktifBerlaku,
+      hampirBerakhir,
+      totalPemakaian,
+      totalDiskon: data.totalDiskonDiberikan,
+      terlaris,
+    }
+  }, [data.promo, data.totalDiskonDiberikan])
+
+  const daftarFilter = useMemo(() => {
+    const q = cari.trim().toLowerCase()
+    return data.promo.filter((row) => {
+      const st = statusTampilanPromo(row)
+      if (filter === 'aktif' && st.label !== 'Berlaku') return false
+      if (filter === 'berakhir' && st.label !== 'Berakhir') return false
+      if (filter === 'nonaktif' && row.aktif) return false
+      if (!q) return true
+      const kode = (row.kode ?? '').toLowerCase()
+      return row.nama.toLowerCase().includes(q) || kode.includes(q)
+    })
+  }, [data.promo, filter, cari])
+
+  const halamanPotong = gunakanPotonganHalaman(daftarFilter, halaman, perHalaman)
+
+  useEffect(() => {
+    setHalaman(1)
+  }, [filter, cari, data.promo.length])
 
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState<FormPromo>(formKosong)
@@ -138,137 +222,202 @@ export function PromoPage() {
   const butuhKode = form.jalur === 'kode' || form.jalur === 'keduanya'
   const tampilLayanan = form.cakupan === 'layanan_tertentu'
 
+  const tabFilter: { id: FilterPromo; label: string }[] = [
+    { id: 'semua', label: `Semua (${data.promo.length})` },
+    { id: 'aktif', label: `Aktif (${ringkasan.aktifBerlaku})` },
+    {
+      id: 'berakhir',
+      label: `Berakhir (${data.promo.filter((p) => statusTampilanPromo(p).label === 'Berakhir').length})`,
+    },
+    {
+      id: 'nonaktif',
+      label: `Nonaktif (${data.promo.filter((p) => !p.aktif).length})`,
+    },
+  ]
+
   return (
-    <div className="pos-page w-full">
+    <div className="pos-page w-full space-y-5">
       <PageHeader
-        description="Preset dan kode untuk kasir. Kuota dan pemakaian dikunci di database saat transaksi."
+        description={`${ringkasan.aktifBerlaku} aktif · ${data.promo.length} total promo`}
         actions={
           <button
             type="button"
             onClick={bukaTambah}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white"
+            className="rounded-lg bg-[#171717] px-4 py-2 text-sm font-semibold text-white"
           >
-            Tambah promo
+            Buat Promo
           </button>
         }
       />
 
-      {error ? (
-        <Alert tone="error" >
-          {pesanError(error)}
-        </Alert>
+      {error ? <Alert tone="error">{pesanError(error)}</Alert> : null}
+      {formError && !modalOpen ? (
+        <Alert tone="error">{formError}</Alert>
       ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiPromo
+          label="Promo aktif"
+          utama={String(ringkasan.aktifBerlaku)}
+          bawah={
+            ringkasan.hampirBerakhir > 0
+              ? `${ringkasan.hampirBerakhir} berakhir < 14 hari`
+              : 'Sedang berlaku'
+          }
+        />
+        <KpiPromo
+          label="Total pemakaian"
+          utama={String(ringkasan.totalPemakaian)}
+          bawah="Sepanjang waktu"
+        />
+        <KpiPromo
+          label="Total diskon diberikan"
+          utama={formatRupiah(ringkasan.totalDiskon)}
+          bawah="Total hemat pelanggan"
+        />
+        <KpiPromo
+          label="Promo terlaris"
+          utama={ringkasan.terlaris?.kode ?? ringkasan.terlaris?.nama ?? '—'}
+          bawah={
+            ringkasan.terlaris
+              ? `${ringkasan.terlaris.terpakai} kali dipakai`
+              : 'Belum ada data'
+          }
+        />
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="flex flex-wrap gap-1 rounded-full border border-[#eaecef] bg-white p-0.5"
+          role="group"
+          aria-label="Filter promo"
+        >
+          {tabFilter.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={[
+                'rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+                filter === tab.id
+                  ? 'bg-[#171717] text-white'
+                  : 'text-neutral-600 hover:text-[#171717]',
+              ].join(' ')}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder="Cari kode atau nama…"
+          className="w-full max-w-xs rounded-lg border border-neutral-300 px-3 py-2 text-sm sm:w-64"
+        />
+      </div>
 
       {loading ? (
         <p className="text-sm text-neutral-600">Memuat promo…</p>
       ) : data.promo.length === 0 ? (
         <EmptyState message="Belum ada promo. Buat promo Grand Opening atau preset harian dari tombol di atas." />
+      ) : daftarFilter.length === 0 ? (
+        <EmptyState message="Tidak ada promo yang cocok dengan filter." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
-              <tr>
-                <th className="px-4 py-3 font-medium">Nama / kode</th>
-                <th className="px-4 py-3 font-medium">Potongan</th>
-                <th className="px-4 py-3 font-medium">Cakupan & jalur</th>
-                <th className="px-4 py-3 font-medium">Masa berlaku</th>
-                <th className="px-4 py-3 font-medium">Pemakaian</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody>
-              {data.promo.map((row) => {
-                const st = statusTampilanPromo(row)
-                const outletNama = row.outlet_id
-                  ? data.outlet.find((o) => o.id === row.outlet_id)?.nama
-                  : 'Semua cabang'
-                const layananTerpilih = (linkByPromo.get(row.id) ?? [])
-                  .map((id) => namaLayanan.get(id))
-                  .filter(Boolean)
+        <>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {halamanPotong.potongan.map((row) => {
+              const st = statusTampilanPromo(row)
+              const layananTerpilih = (linkByPromo.get(row.id) ?? [])
+                .map((id) => namaLayanan.get(id))
+                .filter(Boolean)
+              const kodeTampil = row.kode?.trim() || row.nama.slice(0, 8).toUpperCase()
+              const subCakupan =
+                row.cakupan === 'layanan_tertentu'
+                  ? `${layananTerpilih.length} layanan`
+                  : LABEL_CAKUPAN[row.cakupan].toLowerCase()
 
-                return (
-                  <tr
-                    key={row.id}
-                    className="border-b border-neutral-100 last:border-0"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-neutral-900">
+              return (
+                <article
+                  key={row.id}
+                  className="rounded-2xl border border-[#eaecef] bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-bold text-[#171717]">
+                          {kodeTampil}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${st.kelas}`}
+                        >
+                          {st.label === 'Berlaku' ? 'Aktif' : st.label}
+                        </span>
+                        <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-bold uppercase text-neutral-600">
+                          {row.jenis_potongan === 'persen'
+                            ? `${row.besaran}%`
+                            : 'Nominal'}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-base font-semibold text-[#171717]">
                         {row.nama}
-                      </div>
-                      {row.kode ? (
-                        <div className="font-mono text-xs text-neutral-500">
-                          {row.kode}
-                        </div>
-                      ) : null}
-                      <div className="text-xs text-neutral-500">{outletNama}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {formatBesaranPromo(row.jenis_potongan, row.besaran)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div>{LABEL_CAKUPAN[row.cakupan]}</div>
-                      <div className="text-xs text-neutral-500">
-                        {LABEL_JALUR[row.jalur]}
-                      </div>
-                      {row.cakupan === 'layanan_tertentu' &&
-                      layananTerpilih.length > 0 ? (
-                        <div className="mt-1 text-xs text-neutral-500">
-                          {layananTerpilih.join(', ')}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {formatTanggal(row.mulai)}
-                      {row.berakhir ? (
-                        <>
-                          {' '}
-                          – {formatTanggal(row.berakhir)}
-                        </>
-                      ) : (
-                        <span className="text-neutral-400"> – ∞</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {row.terpakai}
-                      {row.kuota !== null ? ` / ${row.kuota}` : ' / ∞'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${st.kelas}`}
-                      >
-                        {st.label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => bukaUbah(row)}
-                          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
-                        >
-                          Ubah
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void onToggleAktif(row)}
-                          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
-                        >
-                          {row.aktif ? 'Nonaktifkan' : 'Aktifkan'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </h3>
+                      <p className="mt-1 text-sm text-neutral-600">
+                        {row.jenis_potongan === 'persen'
+                          ? `Diskon ${row.besaran}% untuk layanan`
+                          : formatBesaranPromo(row.jenis_potongan, row.besaran)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-500 capitalize">
+                        {subCakupan}
+                      </p>
+                    </div>
+                    <div className="text-right text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
+                      <p>
+                        Terpakai{' '}
+                        <span className="text-[#171717]">
+                          {row.terpakai}
+                          {row.kuota !== null ? ` / ${row.kuota}` : ' / ∞'}
+                        </span>
+                      </p>
+                      <p className="mt-1">{labelBerakhir(row)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#f1f1f1] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => void onToggleAktif(row)}
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-50"
+                    >
+                      {row.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => bukaUbah(row)}
+                      className="rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          {daftarFilter.length > perHalaman ? (
+            <TablePagination
+              halaman={halamanPotong.halamanAktif}
+              totalHalaman={halamanPotong.totalHalaman}
+              totalItem={daftarFilter.length}
+              perHalaman={perHalaman}
+              onHalaman={setHalaman}
+              labelItem="promo"
+            />
+          ) : null}
+        </>
       )}
 
       <Modal
         open={modalOpen}
-        title={form.id ? 'Ubah promo' : 'Tambah promo'}
+        title={form.id ? 'Ubah promo' : 'Buat Promo Baru'}
         onClose={() => setModalOpen(false)}
         size="lg"
         footer={
@@ -286,7 +435,7 @@ export function PromoPage() {
               disabled={saving}
               className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
-              {saving ? 'Menyimpan…' : 'Simpan'}
+              {saving ? 'Menyimpan…' : 'Buat Promo'}
             </button>
           </>
         }
@@ -507,3 +656,24 @@ export function PromoPage() {
     </div>
   )
 }
+
+function KpiPromo({
+  label,
+  utama,
+  bawah,
+}: {
+  label: string
+  utama: string
+  bawah: string
+}) {
+  return (
+    <div className="rounded-2xl border border-[#eaecef] bg-white px-4 py-4">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
+        {label}
+      </p>
+      <p className="mt-1 text-xl font-bold tabular-nums text-[#171717]">{utama}</p>
+      <p className="mt-0.5 text-xs text-neutral-500">{bawah}</p>
+    </div>
+  )
+}
+

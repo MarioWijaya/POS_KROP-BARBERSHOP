@@ -187,21 +187,28 @@ function kePayloadInsert(form: FormPromo): PromoInsert {
 }
 
 export async function muatDataPromo() {
-  const [promoRes, linkRes, layananRes, outletRes] = await Promise.all([
+  const [promoRes, linkRes, layananRes, outletRes, diskonRes] = await Promise.all([
     supabase.from('promo').select('*').order('dibuat_pada', { ascending: false }),
     supabase.from('promo_layanan').select('*'),
     supabase.from('layanan').select('id,nama,aktif').order('nama'),
     supabase.from('outlet').select('id,nama').eq('aktif', true).order('nama'),
+    supabase.from('transaksi').select('potongan_promo').eq('status', 'selesai'),
   ])
   if (promoRes.error) throw promoRes.error
   if (linkRes.error) throw linkRes.error
   if (layananRes.error) throw layananRes.error
   if (outletRes.error) throw outletRes.error
+  if (diskonRes.error) throw diskonRes.error
+  const totalDiskonDiberikan = (diskonRes.data ?? []).reduce(
+    (sum, row) => sum + (row.potongan_promo ?? 0),
+    0,
+  )
   return {
     promo: promoRes.data ?? [],
     promo_layanan: linkRes.data ?? [],
     layanan: layananRes.data ?? [],
     outlet: outletRes.data ?? [],
+    totalDiskonDiberikan,
   }
 }
 

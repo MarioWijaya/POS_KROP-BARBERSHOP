@@ -213,6 +213,97 @@ export async function setModeKomisi(args: {
   return data as number
 }
 
+function tanggalSehariSebelum(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
+}
+
+function rpcFungsiBelumAda(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const row = error as { code?: string; message?: string }
+  if (row.code === 'PGRST202') return true
+  const msg = row.message ?? ''
+  return (
+    msg.includes('schema cache') ||
+    msg.includes('Could not find the function')
+  )
+}
+
+async function setKomisiSasaranLewatTabel(args: {
+  jenis: JenisKomisi
+  sasaranId: string
+  mode: ModeKomisi
+  berlakuMulai: string
+  nilai: number
+  label?: string | null
+}): Promise<number> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const { data: kandidat, error: bacaErr } = await supabase
+    .from('aturan_komisi')
+    .select('id, berlaku_mulai, berlaku_sampai')
+    .eq('jenis', args.jenis)
+    .eq('sasaran_id', args.sasaranId)
+
+  if (bacaErr) throw bacaErr
+
+  const rows = kandidat ?? []
+  const samaTanggal = rows.find((r) => r.berlaku_mulai === args.berlakuMulai)
+  const sampai = tanggalSehariSebelum(args.berlakuMulai)
+
+  // Tutup aturan lama yang masih berlaku terbuka sebelum tanggal baru.
+  for (const row of rows) {
+    if (row.id === samaTanggal?.id) continue
+    if (row.berlaku_mulai >= args.berlakuMulai) continue
+    if (
+      row.berlaku_sampai !== null &&
+      row.berlaku_sampai < args.berlakuMulai
+    ) {
+      continue
+    }
+    const { error: tutupErr } = await supabase
+      .from('aturan_komisi')
+      .update({ berlaku_sampai: sampai })
+      .eq('id', row.id)
+    if (tutupErr) throw tutupErr
+  }
+
+  const kolom = {
+    mode: args.mode,
+    nominal: args.mode === 'nominal' ? args.nilai : null,
+    persen: args.mode === 'persen' ? args.nilai : null,
+    label: (args.label ?? '').trim() || 'Override',
+    perlu_review: false,
+  }
+
+  if (samaTanggal) {
+    const { error: updErr } = await supabase
+      .from('aturan_komisi')
+      .update(kolom)
+      .eq('id', samaTanggal.id)
+    if (updErr) throw updErr
+    return args.nilai
+  }
+
+  const { error: insErr } = await supabase
+    .from('aturan_komisi')
+    .insert({
+      jenis: args.jenis,
+      sasaran_id: args.sasaranId,
+      berlaku_mulai: args.berlakuMulai,
+      dicatat_oleh: user?.id ?? null,
+      ...kolom,
+    })
+    .select('id')
+    .single()
+  if (insErr) throw insErr
+
+  return args.nilai
+}
+
 /** Aturan khusus per layanan/produk (mengisi `sasaran_id`). */
 export async function setKomisiSasaran(args: {
   jenis: JenisKomisi
@@ -222,16 +313,136 @@ export async function setKomisiSasaran(args: {
   nilai: number
   label?: string | null
 }): Promise<number> {
-  const { data, error } = await supabase.rpc('fn_set_komisi_sasaran', {
-    p_jenis: args.jenis,
-    p_sasaran_id: args.sasaranId,
-    p_mode: args.mode,
-    p_berlaku_mulai: args.berlakuMulai,
-    p_nilai: args.nilai,
-    p_label: args.label ?? null,
-  })
+  try {
+    const { data, error } = await supabase.rpc('fn_set_komisi_sasaran', {
+      p_jenis: args.jenis,
+      p_sasaran_id: args.sasaranId,
+      p_mode: args.mode,
+      p_berlaku_mulai: args.berlakuMulai,
+      p_nilai: args.nilai,
+      p_label: args.label ?? null,
+    })
+    if (!error) return data as number
+    if (!rpcFungsiBelumAda(error)) throw error
+  } catch (err) {
+    if (!rpcFungsiBelumAda(err)) throw err
+  }
+  return setKomisiSasaranLewatTabel(args)
+}
+
+export type PeriodeKomisiRingkas = 'hari' | 'minggu' | 'bulan'
+
+export type RekapKomisiBarberRow = {
+  barber_id: string
+  nama: string
+  kontak: string | null
+  jumlah_layanan: number
+  omzet: number
+  total_komisi: number
+  rata_komisi_per_layanan: number
+}
+
+export function rentangPeriodeKomisi(
+  periode: PeriodeKomisiRingkas,
+  hariIni: string,
+): { dari: string; sampai: string; label: string } {
+  const [y, m, d] = hariIni.split('-').map(Number)
+  const base = new Date(y!, (m ?? 1) - 1, d ?? 1)
+
+  if (periode === 'hari') {
+    return { dari: hariIni, sampai: hariIni, label: 'hari ini' }
+  }
+
+  if (periode === 'minggu') {
+    const awal = new Date(base)
+    awal.setDate(awal.getDate() - 6)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const dari = `${awal.getFullYear()}-${pad(awal.getMonth() + 1)}-${pad(awal.getDate())}`
+    return { dari, sampai: hariIni, label: 'minggu ini' }
+  }
+
+  const dari = `${y}-${String(m).padStart(2, '0')}-01`
+  return { dari, sampai: hariIni, label: 'bulan ini' }
+}
+
+export async function muatRekapKomisiBarber(args: {
+  outletId: string
+  dari: string
+  sampai: string
+}): Promise<RekapKomisiBarberRow[]> {
+  const { data, error } = await supabase
+    .from('komisi_transaksi')
+    .select(
+      `
+      nilai_komisi,
+      jenis,
+      barber_id,
+      transaksi_id,
+      barber:barber_id(nama, kontak),
+      transaksi:transaksi_id(tanggal, total, outlet_id, status)`,
+    )
+    .eq('dibatalkan', false)
+    .limit(3000)
   if (error) throw error
-  return data as number
+
+  type Row = (typeof data)[number]
+  const map = new Map<
+    string,
+    {
+      nama: string
+      kontak: string | null
+      layanan: number
+      komisi: number
+      omzetByTx: Map<string, number>
+    }
+  >()
+
+  for (const row of (data ?? []) as Row[]) {
+    const tx = row.transaksi as {
+      tanggal: string
+      total: number
+      outlet_id: string
+      status: string
+    } | null
+    if (!tx || tx.status !== 'selesai') continue
+    if (args.outletId && tx.outlet_id !== args.outletId) continue
+    if (tx.tanggal < args.dari || tx.tanggal > args.sampai) continue
+
+    const barber = row.barber as { nama: string; kontak: string | null } | null
+    const id = row.barber_id
+    let bucket = map.get(id)
+    if (!bucket) {
+      bucket = {
+        nama: barber?.nama ?? 'Barber',
+        kontak: barber?.kontak ?? null,
+        layanan: 0,
+        komisi: 0,
+        omzetByTx: new Map(),
+      }
+      map.set(id, bucket)
+    }
+    bucket.komisi += row.nilai_komisi
+    if (row.jenis === 'layanan') bucket.layanan += 1
+    if (!bucket.omzetByTx.has(row.transaksi_id)) {
+      bucket.omzetByTx.set(row.transaksi_id, tx.total)
+    }
+  }
+
+  return [...map.entries()]
+    .map(([barber_id, b]) => {
+      const omzet = [...b.omzetByTx.values()].reduce((s, n) => s + n, 0)
+      return {
+        barber_id,
+        nama: b.nama,
+        kontak: b.kontak,
+        jumlah_layanan: b.layanan,
+        omzet,
+        total_komisi: b.komisi,
+        rata_komisi_per_layanan:
+          b.layanan > 0 ? Math.round(b.komisi / b.layanan) : 0,
+      }
+    })
+    .sort((a, b) => b.total_komisi - a.total_komisi)
 }
 
 export async function muatDaftarProdukKomisi(): Promise<{ id: string; nama: string }[]> {

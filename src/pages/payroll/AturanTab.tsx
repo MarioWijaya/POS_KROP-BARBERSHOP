@@ -9,6 +9,10 @@ import {
 import { Link } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { EmptyState } from '../../components/ui/EmptyState'
+import {
+  TablePagination,
+  gunakanPotonganHalaman,
+} from '../../components/ui/TablePagination'
 import { pesanError } from '../../lib/errors'
 import { formatRupiah, formatTanggal, hariIniWita } from '../../lib/format'
 import { cariAturanBerlaku, formatAturanKomisi } from '../../lib/komisi'
@@ -59,6 +63,10 @@ export function AturanTab() {
   const [nilaiProduk, setNilaiProduk] = useState('')
   const [produkFormError, setProdukFormError] = useState<string | null>(null)
   const [savingProduk, setSavingProduk] = useState(false)
+  const [halamanHistori, setHalamanHistori] = useState(1)
+  const [halamanAturan, setHalamanAturan] = useState(1)
+  const perHistori = 10
+  const perAturan = 10
 
   const perluReview = useMemo(
     () => aturan.filter((a) => a.perlu_review),
@@ -77,6 +85,25 @@ export function AturanTab() {
     () => aturan.filter((a) => a.jenis === 'produk' && a.sasaran_id),
     [aturan],
   )
+
+  const historiHalaman = gunakanPotonganHalaman(
+    histori,
+    halamanHistori,
+    perHistori,
+  )
+  const aturanHalaman = gunakanPotonganHalaman(
+    aturan,
+    halamanAturan,
+    perAturan,
+  )
+
+  useEffect(() => {
+    setHalamanHistori(1)
+  }, [histori.length])
+
+  useEffect(() => {
+    setHalamanAturan(1)
+  }, [aturan.length])
 
   const reload = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoading(true)
@@ -222,9 +249,9 @@ export function AturanTab() {
       <section className="rounded-xl border border-neutral-200 bg-white p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Mode aktif hari ini</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Dibaca dari database (`fn_mode_aktif`). Perubahan aturan hanya lewat{' '}
-          <code className="text-xs">fn_set_mode_komisi</code> — tidak menulis
-          langsung ke <code className="text-xs">aturan_komisi</code>.
+          Cara hitung komisi yang dipakai untuk transaksi baru hari ini. Ubah lewat
+          form di bawah — aturan lama tetap mengunci nilai di transaksi yang sudah
+          jadi.
         </p>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
@@ -364,9 +391,8 @@ export function AturanTab() {
       <section className="rounded-xl border border-neutral-200 bg-white p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Komisi per produk</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Pilih produk, lalu atur komisi khusus. Override ini menggantikan default
-          produk untuk transaksi mendatang. Membutuhkan{' '}
-          <code className="text-xs">fn_set_komisi_sasaran</code> di database.
+          Pilih produk, lalu atur komisi khusus. Nilai ini menggantikan default
+          produk untuk transaksi baru setelah tanggal berlaku.
         </p>
         {daftarProduk.length === 0 ? (
           <p className="mt-4 text-sm text-neutral-500">
@@ -483,7 +509,7 @@ export function AturanTab() {
           <EmptyState message="Belum ada aturan tercatat." />
         ) : (
           <ul className="space-y-2">
-            {aturan.map((row) => (
+            {aturanHalaman.potongan.map((row) => (
               <li
                 key={row.id}
                 className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm"
@@ -511,6 +537,16 @@ export function AturanTab() {
             ))}
           </ul>
         )}
+        {!loading && aturan.length > perAturan ? (
+          <TablePagination
+            halaman={aturanHalaman.halamanAktif}
+            totalHalaman={aturanHalaman.totalHalaman}
+            totalItem={aturan.length}
+            perHalaman={perAturan}
+            onHalaman={setHalamanAturan}
+            labelItem="aturan"
+          />
+        ) : null}
       </section>
 
       {perluReview.length > 0 ? (
@@ -554,7 +590,7 @@ export function AturanTab() {
                 </tr>
               </thead>
               <tbody>
-                {histori.map((row) => (
+                {historiHalaman.potongan.map((row) => (
                   <tr key={row.id} className="border-b border-neutral-100">
                     <td className="px-3 py-2.5">
                       {row.transaksi ? (
@@ -587,6 +623,16 @@ export function AturanTab() {
             </table>
           </div>
         )}
+        {!loading && histori.length > perHistori ? (
+          <TablePagination
+            halaman={historiHalaman.halamanAktif}
+            totalHalaman={historiHalaman.totalHalaman}
+            totalItem={histori.length}
+            perHalaman={perHistori}
+            onHalaman={setHalamanHistori}
+            labelItem="baris"
+          />
+        ) : null}
       </section>
     </div>
   )

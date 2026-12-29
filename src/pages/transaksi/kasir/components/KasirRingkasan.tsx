@@ -383,48 +383,48 @@ export function KasirRingkasan({
               )}
             </div>
           ) : null}
-        </div>
 
-        <div className="tx-kode-promo">
-          <button
-            type="button"
-            className="tx-promo-collapse-trigger tx-promo-collapse-trigger--sub"
-            aria-expanded={kodeTerbuka}
-            onClick={() => setKodeTerbuka((v) => !v)}
-          >
-            <span className="text-[11px] font-semibold text-[#525252]">
-              Pakai kode promo khusus
-            </span>
-            <ChevronDown
-              className={cn(
-                'h-4 w-4 shrink-0 text-[#525252] transition-transform',
-                kodeTerbuka && 'rotate-180',
-              )}
-              aria-hidden
-            />
-          </button>
-          {kodeTerbuka ? (
-            <div className="tx-promo-kode-row">
-              <input
-                id="tx-promo-kode-input"
-                type="text"
-                value={promoKode}
-                onChange={(e) => onPromoKode(e.target.value)}
-                placeholder="Kode promo"
-                className="tx-alasan-field flex-1 uppercase"
+          <div className="tx-kode-promo">
+            <button
+              type="button"
+              className="tx-promo-collapse-trigger tx-promo-collapse-trigger--sub w-full"
+              aria-expanded={kodeTerbuka}
+              onClick={() => setKodeTerbuka((v) => !v)}
+            >
+              <span className="text-[11px] font-semibold text-[#525252]">
+                Pakai kode promo khusus
+              </span>
+              <ChevronDown
+                className={cn(
+                  'h-4 w-4 shrink-0 text-[#525252] transition-transform',
+                  kodeTerbuka && 'rotate-180',
+                )}
+                aria-hidden
               />
-              <button
-                type="button"
-                className="tx-promo-pakai"
-                onClick={onPakaiKode}
-              >
-                Pakai
-              </button>
-            </div>
-          ) : null}
-          {promoKodeError ? (
-            <p className="mt-1 px-1 text-[11px] text-red-600">{promoKodeError}</p>
-          ) : null}
+            </button>
+            {kodeTerbuka ? (
+              <div className="tx-promo-kode-row">
+                <input
+                  id="tx-promo-kode-input"
+                  type="text"
+                  value={promoKode}
+                  onChange={(e) => onPromoKode(e.target.value)}
+                  placeholder="Kode promo"
+                  className="tx-alasan-field flex-1 uppercase"
+                />
+                <button
+                  type="button"
+                  className="tx-promo-pakai"
+                  onClick={onPakaiKode}
+                >
+                  Pakai
+                </button>
+              </div>
+            ) : null}
+            {promoKodeError ? (
+              <p className="mt-1 px-1 text-[11px] text-red-600">{promoKodeError}</p>
+            ) : null}
+          </div>
         </div>
       </div>
 

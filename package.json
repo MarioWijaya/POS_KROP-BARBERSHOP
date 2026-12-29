@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:push": "supabase db push --linked",
+    "db:komisi-sql": "cat supabase/migrations/20261227120000_fn_set_komisi_sasaran.sql"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

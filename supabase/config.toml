@@ -1,0 +1,8 @@
+# Proyek cloud: https://supabase.com/dashboard/project/nmnmasyefgyqjyefjcda
+# Setelah `supabase login` + `supabase link --project-ref nmnmasyefgyqjyefjcda`:
+#   npx supabase db push
+
+project_id = "nmnmasyefgyqjyefjcda"
+
+[db]
+major_version = 15

@@ -117,7 +117,7 @@ export function GrafikTrenPendapatan({
       </div>
 
       <div
-        className="mt-3 grid grid-cols-3 gap-2"
+        className="mt-4 grid grid-cols-3 gap-3"
         aria-busy={memuatRingkasan || undefined}
       >
         <KotakRingkasan
@@ -172,12 +172,16 @@ function KotakRingkasan({
   sekunder: string
 }) {
   return (
-    <div className="flex h-[52px] flex-col justify-center rounded-xl border border-[#eaecef] px-3">
+    <div className="flex min-h-[60px] flex-col justify-center rounded-xl border border-[#eaecef] px-3.5 py-2.5">
       <span className="text-[10px] font-semibold tracking-wide text-neutral-500">
         {label}
       </span>
-      <span className="text-[14px] font-bold text-[#171717]">{utama}</span>
-      <span className="truncate text-[10px] text-neutral-500">{sekunder}</span>
+      <span className="mt-0.5 text-[15px] font-bold leading-tight text-[#171717]">
+        {utama}
+      </span>
+      <span className="mt-0.5 truncate text-[11px] leading-snug text-neutral-500">
+        {sekunder}
+      </span>
     </div>
   )
 }

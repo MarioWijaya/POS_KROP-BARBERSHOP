@@ -42,7 +42,34 @@ function deltaBadge(sekarang: number, lalu: number): string | null {
   return `${pct > 0 ? '+' : ''}${pct}% vs periode sebelumnya`
 }
 
-function IkonPanah() {
+function IkonKunciKomisi() {
+  return (
+    <span
+      className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f3f4f6] text-neutral-600"
+      aria-hidden
+    >
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+        <rect
+          x="3.5"
+          y="7"
+          width="9"
+          height="7"
+          rx="1"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M5.5 7V5a2.5 2.5 0 015 0v2"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  )
+}
+
+function IkonTransaksi() {
   return (
     <span
       className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f3f4f6] text-neutral-600"
@@ -50,12 +77,12 @@ function IkonPanah() {
     >
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
         <path
-          d="M4 8h8M9 5l3 3-3 3"
+          d="M4 3h8l1 2v8H3V3z"
           stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
+          strokeWidth="1.3"
           strokeLinejoin="round"
         />
+        <path d="M3 5h10" stroke="currentColor" strokeWidth="1.3" />
       </svg>
     </span>
   )
@@ -320,7 +347,7 @@ export function DashboardPage() {
                     &amp; Komisi
                   </>
                 }
-                accessory={<IkonPanah />}
+                accessory={<IkonKunciKomisi />}
               />
             ) : (
               <MetricCard
@@ -328,7 +355,7 @@ export function DashboardPage() {
                 title="Transaksi selesai"
                 amount={String(data.penjualan.jumlahTransaksi)}
                 note="Pada periode terpilih"
-                accessory={<IkonPanah />}
+                accessory={<IkonTransaksi />}
               />
             )}
             <MetricCard
