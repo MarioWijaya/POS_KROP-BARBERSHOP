@@ -338,8 +338,11 @@ export type RekapKomisiBarberRow = {
   kontak: string | null
   jumlah_layanan: number
   omzet: number
+  /** Komisi dari layanan (jenis = 'layanan'), jumlah nominal. */
+  komisi_layanan: number
+  /** Komisi dari produk (jenis = 'produk'), jumlah nominal. */
+  komisi_produk: number
   total_komisi: number
-  rata_komisi_per_layanan: number
 }
 
 export function rentangPeriodeKomisi(
@@ -392,7 +395,8 @@ export async function muatRekapKomisiBarber(args: {
       nama: string
       kontak: string | null
       layanan: number
-      komisi: number
+      komisiLayanan: number
+      komisiProduk: number
       omzetByTx: Map<string, number>
     }
   >()
@@ -416,13 +420,18 @@ export async function muatRekapKomisiBarber(args: {
         nama: barber?.nama ?? 'Barber',
         kontak: barber?.kontak ?? null,
         layanan: 0,
-        komisi: 0,
+        komisiLayanan: 0,
+        komisiProduk: 0,
         omzetByTx: new Map(),
       }
       map.set(id, bucket)
     }
-    bucket.komisi += row.nilai_komisi
-    if (row.jenis === 'layanan') bucket.layanan += 1
+    if (row.jenis === 'layanan') {
+      bucket.layanan += 1
+      bucket.komisiLayanan += row.nilai_komisi
+    } else if (row.jenis === 'produk') {
+      bucket.komisiProduk += row.nilai_komisi
+    }
     if (!bucket.omzetByTx.has(row.transaksi_id)) {
       bucket.omzetByTx.set(row.transaksi_id, tx.total)
     }
@@ -437,9 +446,9 @@ export async function muatRekapKomisiBarber(args: {
         kontak: b.kontak,
         jumlah_layanan: b.layanan,
         omzet,
-        total_komisi: b.komisi,
-        rata_komisi_per_layanan:
-          b.layanan > 0 ? Math.round(b.komisi / b.layanan) : 0,
+        komisi_layanan: b.komisiLayanan,
+        komisi_produk: b.komisiProduk,
+        total_komisi: b.komisiLayanan + b.komisiProduk,
       }
     })
     .sort((a, b) => b.total_komisi - a.total_komisi)

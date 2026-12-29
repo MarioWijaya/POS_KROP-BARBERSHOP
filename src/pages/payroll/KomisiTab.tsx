@@ -207,8 +207,9 @@ export function KomisiTab({ outlet, onBukaAtur, onBukaBayar }: Props) {
                     <th className="px-4 py-3">Barber</th>
                     <th className="px-4 py-3 text-right">Layanan</th>
                     <th className="px-4 py-3 text-right">Omzet</th>
-                    <th className="px-4 py-3 text-right">Komisi/lyn</th>
-                    <th className="px-4 py-3 text-right">Komisi</th>
+                    <th className="px-4 py-3 text-right">Komisi layanan</th>
+                    <th className="px-4 py-3 text-right">Komisi produk</th>
+                    <th className="px-4 py-3 text-right">Total komisi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -241,9 +242,10 @@ export function KomisiTab({ outlet, onBukaAtur, onBukaBayar }: Props) {
                         {formatRupiah(row.omzet)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-neutral-600">
-                        {row.jumlah_layanan > 0
-                          ? formatRupiah(row.rata_komisi_per_layanan)
-                          : '—'}
+                        {formatRupiah(row.komisi_layanan)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-neutral-600">
+                        {formatRupiah(row.komisi_produk)}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold tabular-nums">
                         {formatRupiah(row.total_komisi)}
@@ -279,8 +281,8 @@ export function KomisiTab({ outlet, onBukaAtur, onBukaBayar }: Props) {
       </section>
 
       <p className="text-xs text-neutral-500">
-        Komisi dihitung otomatis dari layanan yang diselesaikan tiap barber. Mereka
-        lihat angka yang sama di HP.
+        Komisi dihitung otomatis dari layanan dan produk yang diselesaikan tiap
+        barber. Mereka lihat angka yang sama di HP.
       </p>
     </div>
   )
