@@ -267,12 +267,18 @@ export async function simpanTutupKas(
   const tunai = toInt(form.tunaiDihitung)!
   const outletId = outletKasir ?? form.outletId
 
+  // Kolom `perkiraan_tunai` wajib dikirim: database menghitung `selisih` dari
+  // `tunai_dihitung - perkiraan_tunai`. Bila tidak dikirim, default 0 membuat
+  // selisih selalu sebesar uang tunai walau angka di laci cocok.
+  const perkiraan = await hitungIndikatifPerkiraanTunai(outletId, form.tanggal)
+
   const { data, error } = await supabase
     .from('tutup_kas')
     .insert({
       outlet_id: outletId,
       tanggal: form.tanggal,
       tunai_dihitung: tunai,
+      perkiraan_tunai: perkiraan.indikatif,
       catatan: form.catatan.trim() || null,
     })
     .select()
