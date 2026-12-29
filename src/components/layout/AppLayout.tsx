@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { findNavItem } from '../../config/navigation'
 import { Sidebar } from './Sidebar'
+import { PemberitahuanTransaksi } from './PemberitahuanTransaksi'
 import { formatTanggal, hariIniWita } from '../../lib/format'
 import '../../pages/dashboard/dashboard-f2.css'
 
@@ -62,6 +63,7 @@ export function AppLayout() {
               Menu
             </button>
             <PageHeading current={current} tanggal={tanggal} />
+            <PemberitahuanTransaksi />
           </header>
 
           <main

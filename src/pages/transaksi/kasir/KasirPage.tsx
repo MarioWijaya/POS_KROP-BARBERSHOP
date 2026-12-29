@@ -19,6 +19,10 @@ import {
   type Promo,
 } from '../../../lib/transaksi'
 import type { Database } from '../../../types/database'
+import {
+  sebarkanTransaksiBaru,
+  tandaiTransaksiSendiri,
+} from '../../../lib/notifikasi'
 import { useAuth } from '../../../auth/useAuth'
 import { Alert } from '../../../components/ui/Alert'
 import './transaksi-page.css'
@@ -563,6 +567,17 @@ export function KasirPage() {
     idempotencyRef.current = null
     setModalBayarOpen(false)
     setModalSuksesOpen(true)
+    // Beri tahu perangkat lain (tanpa menotifikasi perangkat ini sendiri).
+    tandaiTransaksiSendiri(trx.id)
+    sebarkanTransaksiBaru({
+      id: trx.id,
+      kode: trx.kode,
+      total: trx.total,
+      metode_bayar: trx.metode_bayar,
+      outlet_id: trx.outlet_id,
+      waktu: trx.waktu,
+      kasir_id: trx.kasir_id,
+    })
     resetForm()
     void reload()
   }
